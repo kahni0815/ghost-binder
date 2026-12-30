@@ -814,7 +814,7 @@ async function openTrainerProfile(slug){
  if(entriesError){$("publicTrainerCollection").textContent="Sammlung konnte nicht geladen werden.";return}
  const cardsById=new Map((entries||[]).filter(c=>c.owned).map(c=>[c.card_id,c]));
  const show=(showcase||[]).map(s=>cardsById.get(s.card_id)).filter(Boolean);
- const cardHtml=c=>'<div class="public-card public-card-with-image">'+(c.image_url?'<img src="'+escapeHtml(c.image_url)+'" alt="'+escapeHtml(c.card_name)+'" loading="lazy">':'')+'<span>'+escapeHtml(c.card_name)+' · '+escapeHtml(c.set_name||"")+' · '+escapeHtml(c.card_number||"")+(c.is_custom?' · CUSTOM':'')+'</span></div>';
+ const cardHtml=c=>'<button type="button" class="public-card public-card-tile" data-public-card="'+escapeHtml(c.card_id)+'" data-public-name="'+escapeHtml(c.card_name)+'" data-public-set="'+escapeHtml(c.set_name||"")+'" data-public-number="'+escapeHtml(c.card_number||"")+'" data-public-image="'+escapeHtml(c.image_url||"")+'" data-public-value="'+escapeHtml(c.market_value??"")+'">'+(c.image_url?'<img src="'+escapeHtml(c.image_url)+'" alt="'+escapeHtml(c.card_name)+'" loading="lazy">':'<span class="public-no-image">Bild nicht verfügbar</span>')+'<span class="public-card-name">'+escapeHtml(c.card_name)+'</span></button>'
  $("publicTrainerShowcase").innerHTML=show.length?'<h3>Showcase</h3>'+show.map(cardHtml).join(""):"<div class='public-card'>Noch keine Showcase-Karten.</div>";
  const ownedEntries=(entries||[]).filter(c=>c.owned);
  const total=ownedEntries.reduce((sum,c)=>sum+(Number(c.market_value)||0),0);
@@ -839,6 +839,20 @@ async function loadPublicTrainer(){
 
 // Simple mobile navigation for the trainer area.
 function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const publicView=$("publicTrainerProfile");if(publicView)publicView.hidden=page!=="public";const menuToggle=$("menuToggle");if(menuToggle)menuToggle.hidden=false;const menu=$("appMenu");if(menu)menu.hidden=true;menuToggle?.setAttribute("aria-expanded","false");}
+
+$("publicTrainerProfile").addEventListener("click",event=>{
+ const button=event.target.closest("[data-public-card]");
+ if(!button)return;
+ $("publicDetailName").textContent=button.dataset.publicName||"Karte";
+ $("publicDetailSet").textContent=[button.dataset.publicSet,button.dataset.publicNumber].filter(Boolean).join(" · ");
+ $("publicDetailValue").textContent=button.dataset.publicValue!==""?"Marktwert: "+money(Number(button.dataset.publicValue)):"Kein Marktpreis hinterlegt";
+ const img=$("publicDetailImage");
+ img.src=button.dataset.publicImage||"";img.alt=button.dataset.publicName||"Karte";img.hidden=!button.dataset.publicImage;
+ $("publicCardDetail").hidden=false;
+});
+function closePublicCardDetail(){$("publicCardDetail").hidden=true}
+$("closePublicCardDetail").addEventListener("click",closePublicCardDetail);
+$("publicCardDetail").addEventListener("click",event=>{if(event.target===$("publicCardDetail"))closePublicCardDetail()});
 $("menuToggle")?.addEventListener("click",()=>{const menu=$("appMenu");menu.hidden=!menu.hidden;$("menuToggle").setAttribute("aria-expanded",String(!menu.hidden))});
 document.querySelectorAll("#appMenu [data-page]").forEach(b=>b.addEventListener("click",()=>showAppPage(b.dataset.page)));
 $("menuLogout")?.addEventListener("click",()=>$("authLogout")?.click());
