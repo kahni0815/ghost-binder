@@ -661,7 +661,7 @@ loadPublicTrainer();
 // Trainer profiles and friend connections
 let currentTrainerProfile=null;
 const publicProfileBox=$("publicTrainerProfile");
-function trainerInitials(name){return String(name||"Trainer").trim().split(/\\s+/).slice(0,2).map(part=>Array.from(part)[0]||"").join("").toUpperCase()||"T"}
+function trainerInitials(name){return String(name||"Trainer").trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]||"").join("").toUpperCase()||"T"}
 function updateOwnProfileSummary(){
  const name=currentTrainerProfile?.trainer_name||$("profileTrainerName")?.value||"Trainer";
  const owned=Object.values(saved.owned||{}).filter(Boolean).length;
