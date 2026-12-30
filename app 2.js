@@ -150,8 +150,14 @@ async function loadCatalog(){
   let japaneseMainCount=0;
   for(const item of jpSetResults){
    const full=item.full,set=item.summary;
+   // A few Japanese set endpoints return null; skip those sets instead of
+   // aborting the entire catalogue load.
+   if(!full||!set)continue;
+   const fullSerie=full.serie;
+   const setSerie=set.serie;
+   const seriesId=(typeof fullSerie==="string"?fullSerie:fullSerie?.id)||(typeof setSerie==="string"?setSerie:setSerie?.id)||set.series?.id||"";
    for(const c of (full.cards||[]))if(isTarget(c)&&!isEnergyCard(c)){
-    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(typeof full.serie==="string"?full.serie:full.serie&&full.serie.id)||(typeof set.serie==="string"?set.serie:set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
+    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId,releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
     japaneseMainCount++;
    }
   }
