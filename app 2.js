@@ -127,7 +127,7 @@ async function loadCatalog(){
   const catalogs={EN:await getJson(FALLBACK+"/sets"),JP:await getJson(jpAPI+"/sets").catch(()=>[]),ZH:await getJson(zhAPI+"/sets").catch(()=>[]),OTHER:await getJson(FALLBACK+"/sets")};
   for(const def of cameoDefs){
    const catalog=catalogs[def.lang]||catalogs.EN;
-   let set=catalog.find(s=>(def.setId&&(s.id||"").toLowerCase()===def.setId)||(def.set&&(s.name||"").toLowerCase()===def.set.toLowerCase()));
+   let set=catalog.find(s=>(def.setId&&(s.id||"").toLowerCase()===def.setId)||(def.set&&(s.name||"").toLowerCase().includes(def.set.toLowerCase())));
    // Some localized catalogues use a different set ID; try a readable set-name fallback.
    if(!set&&def.lang==="JP"&&def.setId==="web")set=catalog.find(s=>/expansion sheet|ポケモンweb|web/i.test((s.name||"")+" "+(s.id||"")));
    if(!set&&def.lang==="JP"&&def.setId==="art-academy")set=catalog.find(s=>/art academy|カードゲームイラスト/i.test((s.name||"")+" "+(s.id||"")));
@@ -138,7 +138,7 @@ async function loadCatalog(){
    catch(e){console.warn("Cameo-Setdetails fehlen",set.id,e);continue}
    const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase()===def.number.toLowerCase())||(!def.number&&(x.name||"").toLowerCase()===def.name.toLowerCase()));
    if(!brief){console.warn("Cameo-Karte nicht im Set gefunden",def,set.id);continue;}
-   const id=(def.lang==="EN"?"en":def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"en")+":"+brief.id;
+   const id=def.lang==="EN"?brief.id:(def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"other")+":"+brief.id;
    if(matchIds.has(id))continue;
    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
    matchIds.add(id);
