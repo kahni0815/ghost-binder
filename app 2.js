@@ -623,6 +623,7 @@ async function refreshTrainerAuth(){
  }
  $("authTrainerLabel").textContent="Angemeldet als "+profile.trainer_name;
  authMessage("Willkommen zurück, "+profile.trainer_name+"!");
+ await loadTrainerTools();
 }
 async function initTrainerAuth(){
  if(!window.supabase?.createClient){authMessage("Online-Anmeldung konnte nicht geladen werden. Bitte Internetverbindung prüfen.");return}
@@ -651,6 +652,7 @@ async function initTrainerAuth(){
  await refreshTrainerAuth();
 }
 initTrainerAuth();
+loadPublicTrainer();
 
 
 // Trainer profiles and friend connections
