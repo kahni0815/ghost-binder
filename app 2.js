@@ -108,18 +108,18 @@ async function loadCatalog(){
    {lang:"EN",set:"SV Promos",number:"224",name:"Paradise Resort",pokemon:"Gengar"},
    {lang:"EN",set:"Brilliant Stars",number:"TG16",name:"Mimikyu V",pokemon:"Gengar"},
    {lang:"EN",set:"Unbroken Bonds",number:"187",name:"Surprise Box",pokemon:"Gengar"},
-   {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",pokemon:"Haunter, Gengar"},
-   {lang:"JP",setId:"sm-p",number:"286",name:"Psyduck",pokemon:"Haunter, Gengar"},
+   {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",nameJa:"アセロラ",pokemon:"Haunter, Gengar"},
+   {lang:"JP",setId:"sm-p",number:"286",name:"Psyduck",nameJa:"コダック",pokemon:"Haunter, Gengar"},
    {lang:"EN",set:"Neo Revelation",number:"63",name:"Rocket's Hideout",pokemon:"Gengar"},
-   {lang:"JP",setId:"vs",number:"23",name:"Morty's Marowak",pokemon:"Gastly"},
+   {lang:"JP",setId:"vs",number:"23",name:"Morty's Marowak",nameJa:"マツバのガラガラ",pokemon:"Gastly"},
    {lang:"EN",set:"Gym Heroes",number:"97",name:"Blaine's Quiz #1",pokemon:"Gengar"},
    {lang:"EN",set:"Gym Heroes",number:"58",name:"Sabrina's Haunter",pokemon:"Gastly, Gengar"},
    {lang:"EN",set:"Team Rocket",number:"76",name:"Imposter Oak's Revenge",pokemon:"Gengar"},
-   {lang:"JP",setId:"web",number:"",name:"Bill's PC",pokemon:"Gengar"},
-   {lang:"JP",setId:"art-academy",number:"rina",name:"Gourgeist",pokemon:"Gastly, Haunter, Gengar"},
-   {lang:"JP",setId:"how-i-became-a-pokemon-card",number:"",name:"Hoppip",pokemon:"Gengar"},
+   {lang:"JP",setId:"web",number:"",name:"Bill's PC",nameJa:"マサキのパソコン",pokemon:"Gengar"},
+   {lang:"JP",setId:"art-academy",number:"rina",name:"Gourgeist",nameJa:"パンプジン",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"JP",setId:"how-i-became-a-pokemon-card",number:"",name:"Hoppip",nameJa:"ハネッコ",pokemon:"Gengar"},
    {lang:"ZH",setId:"collection-151",number:"172",name:"Pikachu",pokemon:"Gengar"},
-   {lang:"JP",setId:"web",number:"",name:"The Puzzle of Pokémon Tower?",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"JP",setId:"web",number:"",name:"The Puzzle of Pokémon Tower?",nameJa:"ポケモンタワーのなぞ",pokemon:"Gastly, Haunter, Gengar"},
    {lang:"OTHER",setId:"sv-p",number:"52",name:"Victini ex",pokemon:"Gengar"}
   ];
   const jpAPI="https://api.tcgdex.net/v2/ja";
@@ -136,7 +136,7 @@ async function loadCatalog(){
    let full;
    try{full=await getJson((def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK)+"/sets/"+encodeURIComponent(set.id))}
    catch(e){console.warn("Cameo-Setdetails fehlen",set.id,e);continue}
-   const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase()===def.number.toLowerCase())||(!def.number&&(x.name||"").toLowerCase()===def.name.toLowerCase()));
+   const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase().includes(def.number.toLowerCase()))||((x.name||"").toLowerCase()===def.name.toLowerCase())||(def.nameJa&&(x.name||"")===def.nameJa));
    if(!brief){console.warn("Cameo-Karte nicht im Set gefunden",def,set.id);continue;}
    const id=def.lang==="EN"?brief.id:(def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"other")+":"+brief.id;
    if(matchIds.has(id))continue;
