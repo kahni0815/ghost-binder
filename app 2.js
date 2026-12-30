@@ -25,6 +25,17 @@ function imageCandidates(base){
  if(!base)return [];
  return [base+"/low.webp",base+"/low.png",base+"/high.webp",base+"/high.png"];
 }
+function japaneseSeriesFolder(seriesId,setId){
+ const raw=String(seriesId||"").trim();
+ const id=String(setId||"").trim();
+ if(/^SM/i.test(id))return "SM";
+ if(/^SV/i.test(id))return "SV";
+ if(/^S[0-9]/i.test(id))return "S";
+ if(/^M[0-9]/i.test(id))return "M";
+ if(raw)return raw;
+ if(/^(base|jungle|fossil|rocket|gym|neo)/i.test(id))return "base";
+ return "";
+}
 async function recoverImage(img){
  if(img.dataset.recovering==="1")return;
  img.dataset.recovering="1";
@@ -34,9 +45,9 @@ async function recoverImage(img){
  const original=img.dataset.base||"";
  addBase(original);
  // Japanese TCGdex assets can exist even when the API omits the image field.
- const seriesId=img.dataset.seriesId||"";
  const setId=img.dataset.setId||"";
  const localId=img.dataset.localId||"";
+ const seriesId=japaneseSeriesFolder(img.dataset.seriesId,setId);
  if(seriesId&&setId&&localId){
   addBase(`https://assets.tcgdex.net/ja/${seriesId}/${setId}/${localId}`);
  }
@@ -244,8 +255,9 @@ async function loadCatalog(){
     let image=card.image||item.brief.image||"";
     // Some Japanese set images exist on the TCGdex CDN even when the API
     // omits the image field. Rebuild the documented asset path from set data.
-    if(!image&&item.language==="JP"&&item.seriesId&&item.setId&&item.brief.localId){
-     image=`https://assets.tcgdex.net/ja/${item.seriesId}/${item.setId}/${item.brief.localId}`;
+    if(!image&&item.language==="JP"&&item.setId&&item.brief.localId){
+     const folder=japaneseSeriesFolder(item.seriesId,item.setId);
+     if(folder)image=`https://assets.tcgdex.net/ja/${folder}/${item.setId}/${item.brief.localId}`;
     }
     if(!image){
      try{
