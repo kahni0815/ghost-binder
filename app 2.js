@@ -504,6 +504,14 @@ async function loadCatalog(){
     }
    }catch(e){console.warn("Englische Set-Bezeichnung nicht verfügbar",card.setId,e)}
   }
+  // Tag Bolt Japanese Gengar & Mimikyu-GX printings: do not trust same-number English mirrors.
+  for(const card of detailed){
+   const number=String(card.localId||"").replace(/^0+/,"").split("/")[0];
+   if(card.language==="JP"&&/タッグボルト|Tag Bolt/i.test(card.setName||"")&&["102","103","113"].includes(number)){
+    card.englishName="Gengar & Mimikyu-GX";
+    card.englishSetName="Tag Bolt";
+   }
+  }
   // Ghost Binder contains cards whose names contain Nebulak/Gastly, Alpollo/Haunter or Gengar.
   // Dark and Mega are accepted only directly before one of those Pokémon names.
   // Energy cards remain excluded; curated cameos are added separately.
