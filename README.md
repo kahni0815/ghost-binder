@@ -1,14 +1,9 @@
-# Ghost Binder – iPhone PWA-Prototyp
+# Ghost Binder – Live-Katalog-Version
 
-## Binder-Konzept
-- Sortierung nach Pokémon-TCG-Setname statt Generation
-- Farbige Karten, wenn als vorhanden markiert
-- Graue Karten, wenn sie noch fehlen
-- Antippen einer Karte öffnet eine farbige Detailansicht
-- Wunschliste und lokale Speicherung
+Diese Version lädt den Kartenkatalog zur Laufzeit aus der öffentlichen TCGdex-API (`https://api.tcgdex.net/v2/de`), sortiert Sets nach Veröffentlichungsdatum und zeigt passende Nebulak-, Alpollo-, Gengar- sowie Psycho-Energiekarten mit verfügbaren Bildern.
 
-## Wichtig
-Der enthaltene Katalog ist nur ein UI-Prototyp mit wenigen Beispieldatensätzen. Er ist ausdrücklich keine vollständige Set- oder Kartencheckliste. Echte Scans/Bilder, vollständige Sets, Gastauftritte und verlässliche Preise müssen noch über geeignete Datenquellen recherchiert und integriert werden.
+**Hinweis zum Umfang:** Die Filterung erfasst Karten, deren Kartenname mit Nebulak, Alpollo oder Gengar beginnt, sowie Karten mit dem Namen Psycho-Energie. Cameo-Auftritte, bei denen diese Pokémon nur in der Illustration vorkommen, lassen sich über Kartennamen allein nicht zuverlässig erkennen und sind deshalb nicht garantiert enthalten. Deutsche Daten/Bilder sind nicht für jede Karte verfügbar. TCGdex weist selbst darauf hin, dass Bilddaten fehlen können.
 
-## iPhone
-Auf einer HTTPS-Adresse hosten, dann in Safari öffnen → Teilen → Zum Home-Bildschirm.
+Sammlungsstatus und Wunschliste werden lokal im Browser gespeichert. Sie werden nicht automatisch zwischen Geräten synchronisiert. Marktpreise sind in dieser Version nicht integriert.
+
+Datenquelle: TCGdex API, kostenlos und ohne API-Schlüssel. Nicht mit Nintendo oder The Pokémon Company verbunden.

@@ -1,10 +1,1 @@
-{
-  "name": "Gengar Collection",
-  "short_name": "Gengar",
-  "start_url": ".",
-  "display": "standalone",
-  "background_color": "#0d0815",
-  "theme_color": "#10091b",
-  "description": "Dein persönlicher Gengar-Karten-Tracker",
-  "icons": []
-}
+{"name":"Ghost Binder","short_name":"Ghost Binder","start_url":".","display":"standalone","background_color":"#0d0815","theme_color":"#10091b","description":"Dein persönlicher Pokémon-Karten-Binder","icons":[]}
