@@ -535,7 +535,7 @@ $("toggleOwned").onclick=()=>{if(!selected)return;saved.owned??={};saved.owned[s
 $("toggleWish").onclick=()=>{if(!selected)return;saved.wish??={};saved.wish[selected]=!saved.wish[selected];persist();openCard(selected)};
 $("photoInput").onchange=handlePhotoSelection;
 $("takePhoto").onclick=()=>{$("photoInput").click()};
-$("removePhoto").onclick=async()=>{if(!selected)return;try{await deleteCardPhoto(selected);const old=photoObjectUrls.get(selected);if(old)URL.revokeObjectURL(old);photoObjectUrls.delete(selected);$("detailImage").style.display="none";$("detailImage").removeAttribute("src");$("detailImage").dataset.customPhoto="";$("photoStatus").textContent="Eigenes Foto entfernt."; $("removePhoto").hidden=true;showSavedPhotos()}catch(error){$("photoStatus").textContent=error.message||"Foto konnte nicht entfernt werden."}};
+$("removePhoto").onclick=async()=>{if(!selected)return;try{await deleteCardPhoto(selected);const old=photoObjectUrls.get(selected);if(old)URL.revokeObjectURL(old);photoObjectUrls.delete(selected);$("detailImage").dataset.customPhoto="";$("photoStatus").textContent="Eigenes Foto entfernt."; $("removePhoto").hidden=true;openCard(selected);showSavedPhotos()}catch(error){$("photoStatus").textContent=error.message||"Foto konnte nicht entfernt werden."}};
 $("closeDetail").onclick=()=>{$("detail").hidden=true;selected=null};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 $("search").oninput=render;$("setSelect").onchange=e=>{activeSet=e.target.value;render()};
