@@ -43,3 +43,21 @@
 .public-metrics{margin:8px 0 18px}
 .public-profile h3{color:#e8caff;margin:20px 0 9px}
 @media(max-width:420px){.profile-avatar{width:58px;height:58px;flex-basis:58px;border-radius:19px;font-size:22px}.public-avatar{width:64px;height:64px;flex-basis:64px}.profile-metrics{gap:5px}.profile-metrics>div{padding:9px 4px}}
+
+/* Binder-style grids for public trainer collections */
+.public-profile #publicTrainerShowcase,.public-profile #publicTrainerCollection{display:block}
+.public-profile .public-card-tile{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;width:100%;margin:0;padding:7px;background:#1a1125;border:1px solid #55316f;border-radius:12px;color:#fff;text-align:left;cursor:pointer}
+.public-profile #publicTrainerShowcase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.public-profile #publicTrainerCollection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.public-profile #publicTrainerCollection>h3,.public-profile #publicTrainerCollection>.public-card:not(.public-card-tile){grid-column:1/-1}
+.public-profile .public-card-tile img{display:block;width:100%;height:auto;aspect-ratio:2.5/3.5;object-fit:contain;background:#0d0714;border-radius:7px}
+.public-profile .public-card-name{display:block;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.public-profile .public-no-image{display:grid;place-items:center;aspect-ratio:2.5/3.5;font-size:10px;color:#bba5ce;text-align:center}
+.public-card-detail{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:#09050df2}
+.public-card-detail[hidden]{display:none!important}
+.public-card-detail-panel{position:relative;width:min(420px,100%);max-height:90vh;overflow:auto;padding:16px;border:1px solid #8750b6;border-radius:17px;background:#1b1027;box-shadow:0 16px 50px #0009}
+.public-card-detail-panel img{display:block;width:100%;max-height:58vh;object-fit:contain;margin:12px auto}
+.public-card-detail-panel h3{margin:8px 0;color:#f0dcff}
+.public-card-detail-panel p{color:#c4b1d6;font-size:13px}
+.public-detail-close{display:block;margin-left:auto;padding:9px 12px;border:1px solid #70449a;border-radius:9px;background:#332044;color:#fff}
+@media(max-width:360px){.public-profile #publicTrainerShowcase,.public-profile #publicTrainerCollection{gap:5px}.public-profile .public-card-tile{padding:5px}.public-profile .public-card-name{font-size:10px}}
