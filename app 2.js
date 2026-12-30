@@ -776,8 +776,7 @@ $("saveShowcase").onclick=async()=>{
   const {error}=await supabaseClient.from("profile_showcase").insert(ids.map((card_id,position)=>({user_id:currentTrainerProfile.id,card_id,position:position+1})));
   if(error){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+error.message;$("saveShowcase").disabled=false;return}
  }
- $("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert. Zuletzt synchronisiert: "+new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+".
-$("trainerSyncStatus").textContent="Letzte Synchronisierung: "+new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
+ const syncTime=new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});$("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert. Zuletzt synchronisiert: "+syncTime+".";$("trainerSyncStatus").textContent="Letzte Synchronisierung: "+syncTime;"Letzte Synchronisierung: "+new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
  $("saveShowcase").disabled=false;
 };
 async function openTrainerProfile(slug){
