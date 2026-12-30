@@ -725,19 +725,25 @@ $("saveShowcase").onclick=async()=>{
  if(!currentTrainerProfile)return;
  const ids=[0,1,2].map(n=>$("showcase"+n)?.value||"").filter(Boolean);
  if(new Set(ids).size!==ids.length){$("showcaseStatus").textContent="Bitte wähle jede Karte nur einmal.";return}
- const ownedIds=new Set(ownedShowcaseCards().map(card=>card.id));
+ const owned=ownedShowcaseCards();
+ const ownedIds=new Set(owned.map(card=>card.id));
  if(ids.some(id=>!ownedIds.has(id))){$("showcaseStatus").textContent="Du kannst nur Karten aus deinem Besitz auswählen.";return}
  $("saveShowcase").disabled=true;
+ $("showcaseStatus").textContent="Synchronisiere deine Sammlung …";
+ const entries=owned.map(card=>({user_id:currentTrainerProfile.id,card_id:card.id,owned:true,wishlist:!!saved.wish?.[card.id]}));
+ if(entries.length){
+  const {error:syncError}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});
+  if(syncError){$("showcaseStatus").textContent="Sammlung konnte nicht synchronisiert werden: "+syncError.message;$("saveShowcase").disabled=false;return}
+ }
  const {error:deleteError}=await supabaseClient.from("profile_showcase").delete().eq("user_id",currentTrainerProfile.id);
  if(deleteError){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+deleteError.message;$("saveShowcase").disabled=false;return}
  if(ids.length){
   const {error}=await supabaseClient.from("profile_showcase").insert(ids.map((card_id,position)=>({user_id:currentTrainerProfile.id,card_id,position:position+1})));
   if(error){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+error.message;$("saveShowcase").disabled=false;return}
  }
- $("showcaseStatus").textContent="Deine Showcase-Auswahl wurde online gespeichert.";
+ $("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert.";
  $("saveShowcase").disabled=false;
 };
-
 async function loadPublicTrainer(){
  const slug=new URLSearchParams(location.search).get("trainer");if(!slug)return;
  publicProfileBox.hidden=false;
