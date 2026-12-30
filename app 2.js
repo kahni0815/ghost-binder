@@ -99,10 +99,11 @@ async function loadCatalog(){
   // Fetch the localized Energy category independently so Basic Psychic/Darkness cards
   // are not silently omitted by the per-set summary filter.
   try{
-   const energyLists=await Promise.all(["Energie","Energy"].map(async category=>{
-    try{return await getJson(API+"/cards?category=eq:"+encodeURIComponent(category))}
-    catch(e){return []}
-   }));
+   const energyLists=await Promise.all([
+    getJson(FALLBACK+"/categories/Energy").catch(()=>[]),
+    getJson(API+"/categories/Energie").catch(()=>[]),
+    getJson(API+"/categories/Energy").catch(()=>[])
+   ]);
    for(const list of energyLists.flat()){
     if(!list?.id||matchIds.has(list.id))continue;
     const setId=String(list.id).split("-")[0];
