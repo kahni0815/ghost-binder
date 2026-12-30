@@ -17,7 +17,7 @@ const IMAGE_OVERRIDES=[
  {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="TG06"&&/Verlorener Ursprung|Lost Origin/i.test(c.setName),url:"https://totalcards.net/cdn/shop/files/pkm-lor-tg06.jpg?v=1711534759&width=535"},
  {test:c=>(c.name==="Nebulak"||c.name==="Gastly")&&String(c.localId)==="7"&&/McDonald/i.test(c.setName),url:"https://images.pokemontcg.io/mcd19/7_hires.png"},
  {test:c=>(c.name==="Alpollo"||c.name==="Haunter")&&String(c.localId).replace(/^0+/,"")==="27",url:"https://img.opencard.cloud/2026/11/Haunter-7.webp"},
- {test:c=>c.name==="Gengar"&&String(c.localId).replace(/^0+/,"")==="18",url:"https://images.dexli.st/de/de-30th-c-018-050eb62e93/low.webp"}
+ {test:c=>c.name==="Gengar"&&String(c.localId).replace(/^0+/,"")==="18"&&/30 Jahre: Klassische Sammlung|30th Classic Collection/i.test(c.setName),url:"https://cdn.cardinv.de/cardinv/pokemon/namejoin/30th-c/018-5316f754.thumb.jpg"}
 ];
 function imageUrl(card,quality="low"){const override=IMAGE_OVERRIDES.find(x=>x.test(card));return (override&&override.url)||card.directImage||(card.image?card.image+"/"+quality+".webp":"")}
 function imageCandidates(base){
@@ -266,7 +266,7 @@ function render(){
 function openCard(id){
  const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
  $("detail").hidden=false;$("detailTitle").textContent=c.name;$("detailSet").textContent=`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
- $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").style.display=src?"block":"none";
+ $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
