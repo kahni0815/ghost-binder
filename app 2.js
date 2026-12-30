@@ -33,6 +33,13 @@ async function recoverImage(img){
  // Try alternate formats and qualities for the original language first.
  const original=img.dataset.base||"";
  addBase(original);
+ // Japanese TCGdex assets can exist even when the API omits the image field.
+ const seriesId=img.dataset.seriesId||"";
+ const setId=img.dataset.setId||"";
+ const localId=img.dataset.localId||"";
+ if(seriesId&&setId&&localId){
+  addBase(`https://assets.tcgdex.net/ja/${seriesId}/${setId}/${localId}`);
+ }
  let found=false;
  for(const url of candidates){
   if(url===img.src)continue;
@@ -133,7 +140,7 @@ async function loadCatalog(){
   for(const item of jpSetResults){
    const full=item.full,set=item.summary;
    for(const c of (full.cards||[]))if(isTarget(c)&&!isEnergyCard(c)){
-    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(full.serie&&full.serie.id)||(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
+    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(typeof full.serie==="string"?full.serie:full.serie&&full.serie.id)||(typeof set.serie==="string"?set.serie:set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
     japaneseMainCount++;
    }
   }
@@ -218,7 +225,7 @@ async function loadCatalog(){
     existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
     existing.releaseDate=full.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(full.serie&&full.serie.id)||(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(typeof full.serie==="string"?full.serie:full.serie&&full.serie.id)||(typeof set.serie==="string"?set.serie:set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
@@ -259,7 +266,7 @@ async function loadCatalog(){
       }
      }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
     }
-    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
+    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
    }));
    detailed.push(...results);
   }
@@ -284,14 +291,14 @@ function render(){
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
  if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
 }
 function openCard(id){
  const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
  $("detail").hidden=false;$("detailTitle").textContent=c.name;$("detailSet").textContent=`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
- $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
+ $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.seriesId=c.seriesId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
