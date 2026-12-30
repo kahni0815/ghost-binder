@@ -28,10 +28,11 @@ function imageCandidates(base){
 function japaneseSeriesFolder(seriesId,setId){
  const raw=String(seriesId||"").trim();
  const id=String(setId||"").trim();
- if(/^SM/i.test(id))return "SM";
- if(/^SV/i.test(id))return "SV";
- if(/^S[0-9]/i.test(id))return "S";
- if(/^M[0-9]/i.test(id))return "M";
+ // TCGdex Japanese CDN folders are case-sensitive (SM, M, S, SV).
+ if(/^SM/i.test(id)||/^sm$/i.test(raw))return "SM";
+ if(/^SV/i.test(id)||/^sv$/i.test(raw))return "SV";
+ if(/^S[0-9]/i.test(id)||/^s$/i.test(raw))return "S";
+ if(/^M[0-9]/i.test(id)||/^m$/i.test(raw))return "M";
  if(raw)return raw;
  if(/^(base|jungle|fossil|rocket|gym|neo)/i.test(id))return "base";
  return "";
