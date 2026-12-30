@@ -651,3 +651,65 @@ async function initTrainerAuth(){
  await refreshTrainerAuth();
 }
 initTrainerAuth();
+
+
+// Trainer profiles and friend connections
+let currentTrainerProfile=null;
+const publicProfileBox=$("publicTrainerProfile");
+async function loadTrainerTools(){
+ if(!supabaseClient)return;
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(!session)return;
+ const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("id",session.user.id).single();
+ if(error){authMessage("Profil konnte nicht geladen werden: "+error.message);return}
+ currentTrainerProfile=profile;
+ $("profileTrainerName").value=profile.trainer_name||"";
+ $("profilePublic").checked=profile.public_profile!==false;
+ $("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(profile.public_slug);
+ await loadFriendLists();
+}
+async function loadFriendLists(){
+ const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;
+ const uid=session.user.id;
+ const {data:requests,error}=await supabaseClient.from("friend_requests").select("id,sender_id,receiver_id,status").or("sender_id.eq."+uid+",receiver_id.eq."+uid);
+ if(error){$("friendRequests").textContent="Anfragen konnten nicht geladen werden.";return}
+ const pending=(requests||[]).filter(r=>r.status==="pending");
+ const incoming=pending.filter(r=>r.receiver_id===uid);
+ const outgoing=pending.filter(r=>r.sender_id===uid);
+ const otherIds=[...new Set([...incoming.map(r=>r.sender_id),...outgoing.map(r=>r.receiver_id)])];
+ let names={};
+ if(otherIds.length){const {data}=await supabaseClient.from("profiles").select("id,trainer_name").in("id",otherIds);(data||[]).forEach(p=>names[p.id]=p.trainer_name)}
+ $("friendRequests").innerHTML=incoming.length?incoming.map(r=>'<div class="trainer-result"><span>'+escapeHtml(names[r.sender_id]||"Trainer")+'</span><button data-accept="'+r.id+'">Annehmen</button></div>').join(""): "<small>Keine offenen Anfragen.</small>";
+ $("friendRequests").innerHTML+=outgoing.map(r=>'<div class="trainer-result"><span>Anfrage an '+escapeHtml(names[r.receiver_id]||"Trainer")+'</span><small>Ausstehend</small></div>').join("");
+ $("friendRequests").querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc("respond_friend_request",{p_request_id:b.dataset.accept,p_accept:true});if(error){authMessage("Annahme fehlgeschlagen: "+error.message);b.disabled=false;return}await loadFriendLists()});
+ const accepted=(requests||[]).filter(r=>r.status==="accepted");
+ const friendIds=[...new Set(accepted.map(r=>r.sender_id===uid?r.receiver_id:r.sender_id))];
+ if(friendIds.length){const {data:friends}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug").in("id",friendIds);$("friendList").innerHTML=(friends||[]).map(f=>'<div class="trainer-result"><a href="?trainer='+encodeURIComponent(f.public_slug)+'">'+escapeHtml(f.trainer_name)+'</a></div>').join("")||"<small>Noch keine Freunde.</small>"}else $("friendList").innerHTML="<small>Noch keine Freunde.</small>";
+}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+$("saveTrainerProfile").onclick=async()=>{
+ if(!currentTrainerProfile)return;
+ const trainer=$("profileTrainerName").value.trim();
+ if(trainer.length<3){authMessage("Der Trainername muss mindestens 3 Zeichen haben.");return}
+ const slug=trainerSlug(trainer)+"-"+currentTrainerProfile.id.slice(0,6);
+ const {data,error}=await supabaseClient.from("profiles").update({trainer_name:trainer,public_slug:slug,public_profile:$("profilePublic").checked}).eq("id",currentTrainerProfile.id).select("id,trainer_name,public_slug,public_profile").single();
+ if(error){authMessage("Profil konnte nicht gespeichert werden: "+error.message);return}
+ currentTrainerProfile=data;$("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(data.public_slug);authMessage("Trainerprofil gespeichert.");
+};
+$("searchTrainers").onclick=async()=>{
+ const term=$("friendSearch").value.trim();if(term.length<2){$("trainerSearchResults").textContent="Bitte mindestens zwei Zeichen eingeben.";return}
+ const {data,error}=await supabaseClient.from("profiles").select("id,trainer_name").ilike("trainer_name","%"+term+"%").neq("id",currentTrainerProfile.id).limit(10);
+ if(error){$("trainerSearchResults").textContent="Suche fehlgeschlagen: "+error.message;return}
+ $("trainerSearchResults").innerHTML=(data||[]).length?(data||[]).map(p=>'<div class="trainer-result"><span>'+escapeHtml(p.trainer_name)+'</span><button data-send="'+p.id+'">Anfrage senden</button></div>').join(""):"Keine Trainer gefunden.";
+ $("trainerSearchResults").querySelectorAll("[data-send]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc("send_friend_request",{p_receiver_id:b.dataset.send});if(error){authMessage("Freundschaftsanfrage fehlgeschlagen: "+error.message);b.disabled=false;return}b.textContent="Gesendet";await loadFriendLists()});
+};
+async function loadPublicTrainer(){
+ const slug=new URLSearchParams(location.search).get("trainer");if(!slug)return;
+ publicProfileBox.hidden=false;
+ const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("public_slug",slug).maybeSingle();
+ if(error||!profile||!profile.public_profile){$("publicTrainerTitle").textContent="Profil nicht verfügbar";$("publicTrainerStatus").textContent="Dieses Trainerprofil ist nicht öffentlich oder existiert nicht.";return}
+ $("publicTrainerTitle").textContent=profile.trainer_name;
+ $("publicTrainerStatus").textContent="Öffentliches Trainerprofil · Sammlungsübersicht wird angezeigt, sobald die Sammlung synchronisiert ist.";
+ $("publicTrainerShowcase").innerHTML='<div class="public-card">Showcase-Karten werden nach der Online-Synchronisierung verfügbar sein.</div>';
+ $("publicTrainerCollection").innerHTML='<div class="public-card">Besitz und fehlende Karten werden nach der Online-Synchronisierung angezeigt. Die Wunschliste bleibt Freunden vorbehalten.</div>';
+}
