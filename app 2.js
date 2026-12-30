@@ -3,7 +3,7 @@ const FALLBACK="https://api.tcgdex.net/v2/en";
 const KEY="ghost-binder-collection-v3";
 let saved=JSON.parse(localStorage.getItem(KEY)||"{}"), allCards=[], activeSet="Alle Sets", tab="binder", selected=null, loading=false;
 const $=id=>document.getElementById(id);
-const names=/^(Nebulak|Alpollo|Gengar)(?:[- ]|$)/i;
+const names=/(?:^|[^A-Za-zÀ-ÿ])(?:(?:Dark|Mega)\\s+)?(?:Nebulak|Gastly|Alpollo|Haunter|Gengar)(?:$|[^A-Za-zÀ-ÿ])|(?:ゴースト|ゴース|ゲンガー)/i;
 const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
 const darknessEnergy=/finsternis|darkness|unlicht|dunkelheit/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -227,8 +227,9 @@ async function loadCatalog(){
    }));
    detailed.push(...results);
   }
-  // Ghost Binder contains only cards whose card name is Nebulak, Alpollo or Gengar.
-  // Energy and trainer cards are intentionally excluded.
+  // Ghost Binder contains cards whose names contain Nebulak/Gastly, Alpollo/Haunter or Gengar.
+  // Dark and Mega are accepted only directly before one of those Pokémon names.
+  // Energy cards remain excluded; curated cameos are added separately.
   allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
   const missingLabel=missingCameos.map(def=>def.nameJa||def.name).join(", ");
