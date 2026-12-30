@@ -774,7 +774,7 @@ async function loadPublicTrainer(){
 }
 
 // Simple mobile navigation for the trainer area.
-function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const publicView=$("publicTrainerProfile");if(publicView)publicView.hidden=page!=="public";const menuToggle=$("menuToggle");if(menuToggle)menuToggle.hidden=page==="public";const menu=$("appMenu");if(menu)menu.hidden=true;menuToggle?.setAttribute("aria-expanded","false");}
+function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const publicView=$("publicTrainerProfile");if(publicView)publicView.hidden=page!=="public";const menuToggle=$("menuToggle");if(menuToggle)menuToggle.hidden=false;const menu=$("appMenu");if(menu)menu.hidden=true;menuToggle?.setAttribute("aria-expanded","false");}
 $("menuToggle")?.addEventListener("click",()=>{const menu=$("appMenu");menu.hidden=!menu.hidden;$("menuToggle").setAttribute("aria-expanded",String(!menu.hidden))});
 document.querySelectorAll("#appMenu [data-page]").forEach(b=>b.addEventListener("click",()=>showAppPage(b.dataset.page)));
 $("menuLogout")?.addEventListener("click",()=>$("authLogout")?.click());
