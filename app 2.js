@@ -99,13 +99,13 @@ async function loadCatalog(){
   // Curated cameo checklist for the complete Gastly/Haunter/Gengar line.
   // EN and JP printings are looked up in their own TCGdex language catalogues.
   const cameoDefs=[
-   {lang:"EN",set:"30th Celebration",number:"154",name:"Gengar ex",pokemon:"Gastly"},
+   {lang:"EN",set:"30th Celebration",number:"154",name:"Gengar ex",pokemon:"Gastly, Haunter"},
    {lang:"EN",set:"30th Celebration",number:"150",name:"Pikachu ex",pokemon:"Gengar"},
    {lang:"EN",set:"Temporal Forces",number:"177",name:"Gastly",pokemon:"Haunter, Gengar"},
    {lang:"EN",set:"Temporal Forces",number:"211",name:"Morty's Conviction",pokemon:"Gengar"},
    {lang:"EN",set:"151",number:"173",name:"Pikachu",pokemon:"Gengar"},
    {lang:"EN",set:"Scarlet & Violet",number:"214",name:"Greavard",pokemon:"Gastly, Gengar"},
-   {lang:"EN",set:"Scarlet & Violet Black Star Promos",number:"224",name:"Paradise Resort",pokemon:"Gengar"},
+   {lang:"EN",set:"SV Promos",number:"224",name:"Paradise Resort",pokemon:"Haunter"},
    {lang:"EN",set:"Brilliant Stars",number:"TG16",name:"Mimikyu V",pokemon:"Gengar"},
    {lang:"EN",set:"Unbroken Bonds",number:"187",name:"Surprise Box",pokemon:"Gengar"},
    {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",nameJa:"アセロラ",pokemon:"Haunter, Gengar"},
@@ -115,11 +115,11 @@ async function loadCatalog(){
    {lang:"EN",set:"Gym Heroes",number:"97",name:"Blaine's Quiz #1",pokemon:"Gengar"},
    {lang:"EN",set:"Gym Heroes",number:"58",name:"Sabrina's Haunter",pokemon:"Gastly, Gengar"},
    {lang:"EN",set:"Team Rocket",number:"76",name:"Imposter Oak's Revenge",pokemon:"Gengar"},
-   {lang:"JP",setId:"web",number:"",name:"Bill's PC",nameJa:"マサキのパソコン",pokemon:"Gengar"},
-   {lang:"JP",setId:"art-academy",number:"rina",name:"Gourgeist",nameJa:"パンプジン",pokemon:"Gastly, Haunter, Gengar"},
-   {lang:"JP",setId:"how-i-became-a-pokemon-card",number:"",name:"Hoppip",nameJa:"ハネッコ",pokemon:"Gengar"},
-   {lang:"ZH",setId:"collection-151",number:"172",name:"Pikachu",pokemon:"Gengar"},
-   {lang:"JP",setId:"web",number:"",name:"The Puzzle of Pokémon Tower?",nameJa:"ポケモンタワーのなぞ",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"JP",setId:"vending-machine-3",number:"",name:"Bill's PC",nameJa:"マサキのパソコン",pokemon:"Gengar"},
+   {lang:"JP",setId:"xy-p",number:"rina",name:"Gourgeist",nameJa:"パンプジン",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"JP",setId:"neo-era-promos",number:"55",name:"Hoppip",nameJa:"ハネッコ",pokemon:"Gengar"},
+   {lang:"ZH",setId:"collection-151",number:"172",name:"Pikachu",nameJa:"皮卡丘",pokemon:"Gengar"},
+   {lang:"JP",setId:"vending-machine-3",number:"",name:"The Puzzle of Pokémon Tower?",nameJa:"ポケモンタワーのなぞ",pokemon:"Gastly, Haunter, Gengar"},
    {lang:"OTHER",setId:"sv-p",number:"52",name:"Victini ex",pokemon:"Gengar"}
   ];
   const jpAPI="https://api.tcgdex.net/v2/ja";
@@ -130,8 +130,8 @@ async function loadCatalog(){
    let set=catalog.find(s=>(def.setId&&(s.id||"").toLowerCase()===def.setId)||(def.set&&(s.name||"").toLowerCase().includes(def.set.toLowerCase())));
    // Some localized catalogues use a different set ID; try a readable set-name fallback.
    if(!set&&def.lang==="JP"&&def.setId==="web")set=catalog.find(s=>/expansion sheet|ポケモンweb|web/i.test((s.name||"")+" "+(s.id||"")));
-   if(!set&&def.lang==="JP"&&def.setId==="art-academy")set=catalog.find(s=>/art academy|カードゲームイラスト/i.test((s.name||"")+" "+(s.id||"")));
-   if(!set&&def.lang==="JP"&&def.setId==="how-i-became-a-pokemon-card")set=catalog.find(s=>/how i became|ポケモンカードになったワケ/i.test((s.name||"")+" "+(s.id||"")));
+   if(!set&&def.lang==="JP"&&def.setId==="xy-p")set=catalog.find(s=>/xy promos|xy-p|art academy|カードゲームイラスト/i.test((s.name||"")+" "+(s.id||"")));
+   if(!set&&def.lang==="JP"&&def.setId==="neo-era-promos")set=catalog.find(s=>/neo era promos|neo era|ポケモンカードになったワケ/i.test((s.name||"")+" "+(s.id||"")));
    if(!set) {console.warn("Cameo-Set nicht im Sprachkatalog gefunden",def);continue;}
    let full;
    try{full=await getJson((def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK)+"/sets/"+encodeURIComponent(set.id))}
