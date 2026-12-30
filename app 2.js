@@ -23,7 +23,7 @@ const IMAGE_OVERRIDES=[
 function imageUrl(card,quality="low"){const override=IMAGE_OVERRIDES.find(x=>x.test(card));return (override&&override.url)||card.directImage||(card.image?card.image+"/"+quality+".webp":"")}
 function imageCandidates(base){
  if(!base)return [];
- return [base+"/low.webp",base+"/low.png",base+"/high.webp",base+"/high.png"];
+ return [base+"/low.webp",base+"/low.png",base+"/low.jpg",base+"/high.webp",base+"/high.png",base+"/high.jpg"];
 }
 function japaneseSeriesFolder(seriesId,setId){
  const raw=String(seriesId||"").trim();
