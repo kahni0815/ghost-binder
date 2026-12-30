@@ -598,3 +598,56 @@ $("addCardForm").onsubmit=async event=>{
 
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 loadCatalog();
+
+// Supabase trainer account: public browser key only; database access is protected by RLS.
+const SUPABASE_URL="https://ufmrjsekymjsfwxattws.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_OnA5MsBc1oh-Gs6x63sKJg_q752hhzR";
+let supabaseClient=null;
+function authMessage(message){$("authStatus").textContent=message}
+function trainerSlug(value){return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)}
+async function refreshTrainerAuth(){
+ if(!supabaseClient)return;
+ const {data:{session},error}=await supabaseClient.auth.getSession();
+ if(error){authMessage("Anmeldestatus konnte nicht geladen werden: "+error.message);return}
+ $("authSignedOut").hidden=!!session;$("authSignedIn").hidden=!session;
+ if(!session){authMessage("Melde dich an oder erstelle deinen Traineraccount.");return}
+ const user=session.user;
+ let {data:profile,error:profileError}=await supabaseClient.from("profiles").select("trainer_name,public_slug").eq("id",user.id).maybeSingle();
+ if(profileError){authMessage("Angemeldet, aber Profil konnte nicht geladen werden: "+profileError.message);return}
+ if(!profile){
+  const trainer=(user.user_metadata?.trainer_name||user.email?.split("@")[0]||"Trainer").trim();
+  const slug=trainerSlug(trainer)+"-"+user.id.slice(0,6);
+  const result=await supabaseClient.from("profiles").insert({id:user.id,trainer_name:trainer,public_slug:slug});
+  if(result.error){authMessage("Account bestätigt! Profil konnte noch nicht angelegt werden: "+result.error.message);return}
+  profile={trainer_name:trainer,public_slug:slug};
+ }
+ $("authTrainerLabel").textContent="Angemeldet als "+profile.trainer_name;
+ authMessage("Willkommen zurück, "+profile.trainer_name+"!");
+}
+async function initTrainerAuth(){
+ if(!window.supabase?.createClient){authMessage("Online-Anmeldung konnte nicht geladen werden. Bitte Internetverbindung prüfen.");return}
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+ $("authRegister").onclick=async()=>{
+  const trainer=$("authTrainer").value.trim(),email=$("authEmail").value.trim(),password=$("authPassword").value;
+  if(trainer.length<3){authMessage("Bitte gib einen Trainernamen mit mindestens 3 Zeichen ein.");return}
+  if(!email||password.length<8){authMessage("Bitte gib eine gültige E-Mail und ein Passwort mit mindestens 8 Zeichen ein.");return}
+  $("authRegister").disabled=true;authMessage("Account wird erstellt …");
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:"https://kahni0815.github.io/ghost-binder/",data:{trainer_name:trainer}}});
+  $("authRegister").disabled=false;
+  if(error){authMessage("Registrierung fehlgeschlagen: "+error.message);return}
+  if(data.session){await refreshTrainerAuth()}else{authMessage("Fast geschafft! Bitte bestätige deine E-Mail über den Link in deinem Postfach. Danach kannst du dich hier anmelden.")}
+ };
+ $("authLogin").onclick=async()=>{
+  const email=$("authEmail").value.trim(),password=$("authPassword").value;
+  if(!email||!password){authMessage("Bitte E-Mail und Passwort eingeben.");return}
+  $("authLogin").disabled=true;authMessage("Anmeldung läuft …");
+  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+  $("authLogin").disabled=false;
+  if(error){authMessage(error.message.includes("Email not confirmed")?"Bitte bestätige zuerst deine E-Mail-Adresse.": "Anmeldung fehlgeschlagen: "+error.message);return}
+  await refreshTrainerAuth();
+ };
+ $("authLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){authMessage(error.message);return}await refreshTrainerAuth()};
+ supabaseClient.auth.onAuthStateChange(()=>{refreshTrainerAuth().catch(console.error)});
+ await refreshTrainerAuth();
+}
+initTrainerAuth();
