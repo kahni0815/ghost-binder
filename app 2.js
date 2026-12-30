@@ -87,10 +87,31 @@ async function loadCatalog(){
    setResults.push(...results.filter(Boolean));
   }
   const matches=[];
+  const matchIds=new Set();
   for(const item of setResults){
    const full=item.full,s=item.summary;
-   for(const c of (full.cards||[]))if(isTarget(c))matches.push({brief:c,setName:full.name||s.name,setId:s.id,releaseDate:full.releaseDate||s.releaseDate||""});
+   for(const c of (full.cards||[]))if(isTarget(c)){
+    matches.push({brief:c,setName:full.name||s.name,setId:s.id,releaseDate:full.releaseDate||s.releaseDate||""});
+    matchIds.add(c.id);
+   }
   }
+  // The set summaries do not consistently expose the energy category in every language.
+  // Fetch the localized Energy category independently so Basic Psychic/Darkness cards
+  // are not silently omitted by the per-set summary filter.
+  try{
+   const energyLists=await Promise.all(["Energie","Energy"].map(async category=>{
+    try{return await getJson(API+"/cards?category=eq:"+encodeURIComponent(category))}
+    catch(e){return []}
+   }));
+   for(const list of energyLists.flat()){
+    if(!list?.id||matchIds.has(list.id))continue;
+    const setId=String(list.id).split("-")[0];
+    const setInfo=setResults.find(x=>x.summary.id===setId);
+    matches.push({brief:list,setName:setInfo?.full?.name||setInfo?.summary?.name||list.set?.name||setId,setId,releaseDate:setInfo?.full?.releaseDate||setInfo?.summary?.releaseDate||""});
+    matchIds.add(list.id);
+   }
+  }catch(e){console.warn("Energie-Katalog konnte nicht separat geladen werden",e)}
+  
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
