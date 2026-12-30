@@ -96,33 +96,53 @@ async function loadCatalog(){
    }
   }
 
-  // Curated artwork cameos: cards where Gastly, Haunter or Gengar appear
-  // in the illustration but are not the card's named subject.
+  // Curated cameo checklist for the complete Gastly/Haunter/Gengar line.
+  // EN and JP printings are looked up in their own TCGdex language catalogues.
   const cameoDefs=[
-   {set:"30th Celebration",number:"150",pokemon:"Gengar"},
-   {set:"Temporal Forces",number:"211",pokemon:"Gengar"},
-   {set:"151",number:"173",pokemon:"Gengar"},
-   {set:"Scarlet & Violet",number:"214",pokemon:"Gastly, Gengar"},
-   {set:"Scarlet & Violet Black Star Promos",number:"224",pokemon:"Haunter"},
-   {set:"Brilliant Stars",number:"TG16",pokemon:"Gengar"},
-   {set:"Unbroken Bonds",number:"187",pokemon:"Gengar"},
-   {set:"Neo Revelation",number:"63",pokemon:"Gengar"},
-   {set:"Gym Heroes",number:"97",pokemon:"Gengar"},
-   {set:"Team Rocket",number:"76",pokemon:"Gengar"}
+   {lang:"EN",set:"30th Celebration",number:"154",name:"Gengar ex",pokemon:"Gastly"},
+   {lang:"EN",set:"30th Celebration",number:"150",name:"Pikachu ex",pokemon:"Gengar"},
+   {lang:"EN",set:"Temporal Forces",number:"177",name:"Gastly",pokemon:"Haunter, Gengar"},
+   {lang:"EN",set:"Temporal Forces",number:"211",name:"Morty's Conviction",pokemon:"Gengar"},
+   {lang:"EN",set:"151",number:"173",name:"Pikachu",pokemon:"Gengar"},
+   {lang:"EN",set:"Scarlet & Violet",number:"214",name:"Greavard",pokemon:"Gastly, Gengar"},
+   {lang:"EN",set:"SV Promos",number:"224",name:"Paradise Resort",pokemon:"Gengar"},
+   {lang:"EN",set:"Brilliant Stars",number:"TG16",name:"Mimikyu V",pokemon:"Gengar"},
+   {lang:"EN",set:"Unbroken Bonds",number:"187",name:"Surprise Box",pokemon:"Gengar"},
+   {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",pokemon:"Haunter, Gengar"},
+   {lang:"JP",setId:"sm-p",number:"286",name:"Psyduck",pokemon:"Haunter, Gengar"},
+   {lang:"EN",set:"Neo Revelation",number:"63",name:"Rocket's Hideout",pokemon:"Gengar"},
+   {lang:"JP",setId:"vs",number:"23",name:"Morty's Marowak",pokemon:"Gastly"},
+   {lang:"EN",set:"Gym Heroes",number:"97",name:"Blaine's Quiz #1",pokemon:"Gengar"},
+   {lang:"EN",set:"Gym Heroes",number:"58",name:"Sabrina's Haunter",pokemon:"Gastly, Gengar"},
+   {lang:"EN",set:"Team Rocket",number:"76",name:"Imposter Oak's Revenge",pokemon:"Gengar"},
+   {lang:"JP",setId:"web",number:"",name:"Bill's PC",pokemon:"Gengar"},
+   {lang:"JP",setId:"art-academy",number:"rina",name:"Gourgeist",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"JP",setId:"how-i-became-a-pokemon-card",number:"",name:"Hoppip",pokemon:"Gengar"},
+   {lang:"ZH",setId:"collection-151",number:"172",name:"Pikachu",pokemon:"Gengar"},
+   {lang:"JP",setId:"web",number:"",name:"The Puzzle of Pokémon Tower?",pokemon:"Gastly, Haunter, Gengar"},
+   {lang:"OTHER",setId:"sv-p",number:"52",name:"Victini ex",pokemon:"Gengar"}
   ];
-  try{
-   const englishSets=await getJson(FALLBACK+"/sets");
-   for(const def of cameoDefs){
-    const set=englishSets.find(s=>(s.name||"").toLowerCase()===def.set.toLowerCase());
-    if(!set)continue;
-    let full;
-    try{full=await getJson(FALLBACK+"/sets/"+encodeURIComponent(set.id))}catch(e){continue}
-    const brief=(full.cards||[]).find(x=>String(x.localId).toLowerCase()===def.number.toLowerCase());
-    if(!brief||matchIds.has(brief.id))continue;
-    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:"EN"});
-    matchIds.add(brief.id);
-   }
-  }catch(e){console.warn("Cameo-Karten konnten nicht ergänzt werden",e)}
+  const jpAPI="https://api.tcgdex.net/v2/ja";
+  const zhAPI="https://api.tcgdex.net/v2/zh-tw";
+  const catalogs={EN:await getJson(FALLBACK+"/sets"),JP:await getJson(jpAPI+"/sets").catch(()=>[]),ZH:await getJson(zhAPI+"/sets").catch(()=>[]),OTHER:await getJson(FALLBACK+"/sets")};
+  for(const def of cameoDefs){
+   const catalog=catalogs[def.lang]||catalogs.EN;
+   let set=catalog.find(s=>(def.setId&&(s.id||"").toLowerCase()===def.setId)||(def.set&&(s.name||"").toLowerCase()===def.set.toLowerCase()));
+   // Some localized catalogues use a different set ID; try a readable set-name fallback.
+   if(!set&&def.lang==="JP"&&def.setId==="web")set=catalog.find(s=>/expansion sheet|ポケモンweb|web/i.test((s.name||"")+" "+(s.id||"")));
+   if(!set&&def.lang==="JP"&&def.setId==="art-academy")set=catalog.find(s=>/art academy|カードゲームイラスト/i.test((s.name||"")+" "+(s.id||"")));
+   if(!set&&def.lang==="JP"&&def.setId==="how-i-became-a-pokemon-card")set=catalog.find(s=>/how i became|ポケモンカードになったワケ/i.test((s.name||"")+" "+(s.id||"")));
+   if(!set) {console.warn("Cameo-Set nicht im Sprachkatalog gefunden",def);continue;}
+   let full;
+   try{full=await getJson((def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK)+"/sets/"+encodeURIComponent(set.id))}
+   catch(e){console.warn("Cameo-Setdetails fehlen",set.id,e);continue}
+   const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase()===def.number.toLowerCase())||(!def.number&&(x.name||"").toLowerCase()===def.name.toLowerCase()));
+   if(!brief){console.warn("Cameo-Karte nicht im Set gefunden",def,set.id);continue;}
+   const id=(def.lang==="EN"?"en":def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"en")+":"+brief.id;
+   if(matchIds.has(id))continue;
+   matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
+   matchIds.add(id);
+  }
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
@@ -149,7 +169,7 @@ async function loadCatalog(){
       }
      }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
     }
-    return {...card,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
+    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
    }));
    detailed.push(...results);
   }
