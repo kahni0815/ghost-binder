@@ -65,7 +65,7 @@ async function imageExists(url){
 }
 async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status+" bei "+url);return r.json()}
 function isEnergyCard(c){return /^(energy|energie)$/i.test(c.category||"") || !!c.energyType}
-function isTarget(c){return names.test(c.name||"") || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"") || isEnergyCard(c)}
+function isTarget(c){return names.test(c.name||"")}
 function isWantedEnergy(c){
  const text=[c.name,c.energyType,c.type,c.effect,...(c.types||[])].filter(Boolean).join(" ").toLowerCase();
  return /psycho|psychic|finsternis|darkness|unlicht|dunkelheit|dark/i.test(text);
@@ -95,24 +95,6 @@ async function loadCatalog(){
     matchIds.add(c.id);
    }
   }
-  // The set summaries do not consistently expose the energy category in every language.
-  // Fetch the localized Energy category independently so Basic Psychic/Darkness cards
-  // are not silently omitted by the per-set summary filter.
-  try{
-   const energyLists=await Promise.all([
-    getJson(FALLBACK+"/categories/Energy").catch(()=>[]),
-    getJson(API+"/categories/Energie").catch(()=>[]),
-    getJson(API+"/categories/Energy").catch(()=>[])
-   ]);
-   for(const list of energyLists.flat()){
-    if(!list?.id||matchIds.has(list.id))continue;
-    const setId=String(list.id).split("-")[0];
-    const setInfo=setResults.find(x=>x.summary.id===setId);
-    matches.push({brief:list,setName:setInfo?.full?.name||setInfo?.summary?.name||list.set?.name||setId,setId,releaseDate:setInfo?.full?.releaseDate||setInfo?.summary?.releaseDate||""});
-    matchIds.add(list.id);
-   }
-  }catch(e){console.warn("Energie-Katalog konnte nicht separat geladen werden",e)}
-  
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
@@ -143,8 +125,9 @@ async function loadCatalog(){
    }));
    detailed.push(...results);
   }
-  // Energy cards are selected by their actual energy type, not only their translated display name.
-  allCards=detailed.filter(c=>names.test(c.name||"") || (isEnergyCard(c) && isWantedEnergy(c)) || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"")).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
+  // Ghost Binder contains only cards whose card name is Nebulak, Alpollo or Gengar.
+  // Energy and trainer cards are intentionally excluded.
+  allCards=detailed.filter(c=>names.test(c.name||"")).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
   $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets.`;
   render();
