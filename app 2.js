@@ -372,9 +372,28 @@ async function loadCatalog(){
   };
   for(const card of detailed.filter(x=>x.language==="JP")){
    card.englishName=japaneseToEnglishName(card.name);
+   const knownJapaneseSetNames={
+    "拡張パック":"Base Set",
+    "化石の秘密":"Fossil",
+    "ジャングル":"Jungle",
+    "ロケット団":"Team Rocket",
+    "闇からの挑戦":"Gym Challenge",
+    "リーダーズスタジアム":"Gym Heroes",
+    "伝説の飛翔":"Skyridge",
+    "覚醒の勇者":"Awakened Heroes",
+    "タッグボルト":"Tag Bolt",
+    "ダブルブレイズ":"Double Blaze",
+    "漆黒のガイスト":"Jet-Black Spirit",
+    "ムニキスゼロ":"Munikis Zero",
+    "MEGAドリームex":"Mega Dream ex",
+    "スターターセット MEGA メガゲンガーex":"Mega Gengar ex Starter Set",
+    "スタートデッキ100 バトルコレクション":"Start Deck 100 Battle Collection"
+   };
+   card.englishSetName=knownJapaneseSetNames[card.setName]||"";
    const englishSet=englishSetById.get(String(card.setId||"").toLowerCase());
    if(!englishSet)continue;
    try{
+    card.englishSetName=englishSet.name||card.englishSetName;
     let englishFull=englishSetCache.get(englishSet.id);
     if(!englishFull){
      englishFull=await getJson(FALLBACK+"/sets/"+encodeURIComponent(englishSet.id));
@@ -419,7 +438,7 @@ function render(){
 }
 function openCard(id){
  const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
- $("detail").hidden=false;$("detailTitle").textContent=c.name;$("detailSet").textContent=`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
+ $("detail").hidden=false;$("detailTitle").textContent=c.language==="JP"&&c.englishName?c.name+" · "+c.englishName:c.name;$("detailSet").textContent=c.language==="JP"&&c.englishSetName?`${c.setName} · ${c.englishSetName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`:`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
  $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.seriesId=c.seriesId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
