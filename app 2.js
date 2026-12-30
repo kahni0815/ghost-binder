@@ -520,6 +520,8 @@ async function loadCatalog(){
   const missingLabel=missingCameos.map(def=>def.nameJa||def.name).join(", ");
   $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets · ${cameoCount} von ${cameoDefs.length} Cameos gefunden (inkl. Japanisch). Nicht gefunden: ${missingLabel}`;
   render();
+  // Authentication may finish before the card catalogue; refresh showcase options once cards exist.
+  if(currentTrainerProfile) await loadShowcaseSelections();
  }catch(e){
   $("status").textContent="Der Live-Katalog konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden. ("+e.message+")";
   $("cards").innerHTML='<p>Keine Katalogdaten verfügbar.</p>';
