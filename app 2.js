@@ -20,7 +20,7 @@ const IMAGE_OVERRIDES=[
  {test:c=>c.name==="Gengar"&&String(c.localId).replace(/^0+/,"")==="18"&&/30 Jahre: Klassische Sammlung|30th Classic Collection/i.test(c.setName),url:"https://cdn.cardinv.de/cardinv/pokemon/namejoin/30th-c/018-5316f754.thumb.jpg"},
  {test:c=>/^Mega[- ]?Gengar(?:[- ]|$)/i.test(c.name||"")&&String(c.localId).replace(/^0+/,"")==="73"&&/MEP Black Star Promos/i.test(c.setName),url:"https://images.pokemontcg.io/mep/73_hires.png"}
 ];
-function imageUrl(card,quality="low"){const override=IMAGE_OVERRIDES.find(x=>x.test(card));return (override&&override.url)||card.directImage||(card.image?card.image+"/"+quality+".webp":"")}
+function imageUrl(card,quality="low"){if(card.language==="JP")return "";const override=IMAGE_OVERRIDES.find(x=>x.test(card));return (override&&override.url)||card.directImage||(card.image?card.image+"/"+quality+".webp":"")}
 function imageCandidates(base){
  if(!base)return [];
  return [base+"/low.webp",base+"/low.png",base+"/low.jpg",base+"/high.webp",base+"/high.png",base+"/high.jpg"];
