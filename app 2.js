@@ -67,7 +67,7 @@ async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error("HTTP 
 function isEnergyCard(c){return /^(energy|energie)$/i.test(c.category||"") || !!c.energyType}
 function isTarget(c){return names.test(c.name||"") || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"") || isEnergyCard(c)}
 function isWantedEnergy(c){
- const text=[c.name,c.energyType,c.type,...(c.types||[])].filter(Boolean).join(" ").toLowerCase();
+ const text=[c.name,c.energyType,c.type,c.effect,...(c.types||[])].filter(Boolean).join(" ").toLowerCase();
  return /psycho|psychic|finsternis|darkness|unlicht|dunkelheit|dark/i.test(text);
 }
 async function loadCatalog(){
