@@ -111,27 +111,15 @@ async function loadCatalog(){
   // EN and JP printings are looked up in their own TCGdex language catalogues.
   const cameoDefs=[
    {lang:"EN",set:"30th Celebration",number:"154",name:"Gengar ex",pokemon:"Gastly, Haunter"},
-   {lang:"EN",set:"30th Celebration",number:"150",name:"Pikachu ex",pokemon:"Gengar"},
    {lang:"EN",set:"Temporal Forces",number:"177",name:"Gastly",pokemon:"Haunter, Gengar"},
-   {lang:"EN",set:"Temporal Forces",number:"211",name:"Morty's Conviction",pokemon:"Gengar"},
-   {lang:"EN",set:"151",number:"173",name:"Pikachu",pokemon:"Gengar"},
-   {lang:"EN",set:"Scarlet & Violet",number:"214",name:"Greavard",pokemon:"Gastly, Gengar"},
-   {lang:"EN",set:"SV Promos",number:"224",name:"Paradise Resort",pokemon:"Haunter"},
-   {lang:"EN",set:"Brilliant Stars",number:"TG16",name:"Mimikyu V",pokemon:"Gengar"},
    {lang:"EN",set:"Unbroken Bonds",number:"187",name:"Surprise Box",pokemon:"Gengar"},
-   {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",nameJa:"アセロラ",pokemon:"Haunter, Gengar"},
-   {lang:"JP",setId:"sm-p",number:"286",name:"Psyduck",nameJa:"コダック",pokemon:"Haunter, Gengar"},
    {lang:"EN",set:"Neo Revelation",number:"63",name:"Rocket's Hideout",pokemon:"Gengar"},
    {lang:"JP",setId:"vs",number:"23",name:"Morty's Marowak",nameJa:"マツバのガラガラ",pokemon:"Gastly"},
    {lang:"EN",set:"Gym Heroes",number:"97",name:"Blaine's Quiz #1",pokemon:"Gengar"},
    {lang:"EN",set:"Gym Heroes",number:"58",name:"Sabrina's Haunter",pokemon:"Gastly, Gengar"},
    {lang:"EN",set:"Team Rocket",number:"76",name:"Imposter Oak's Revenge",pokemon:"Gengar"},
    {lang:"JP",setId:"vending-machine-3",number:"",name:"Bill's PC",nameJa:"マサキのパソコン",pokemon:"Gengar"},
-   {lang:"JP",setId:"xy-p",number:"rina",name:"Gourgeist",nameJa:"パンプジン",pokemon:"Gastly, Haunter, Gengar"},
-   {lang:"JP",setId:"neo-era-promos",number:"55",name:"Hoppip",nameJa:"ハネッコ",pokemon:"Gengar"},
-   {lang:"ZH",setId:"collection-151",number:"172",name:"Pikachu",nameJa:"皮卡丘",pokemon:"Gengar"},
    {lang:"JP",setId:"vending-machine-3",number:"",name:"The Puzzle of Pokémon Tower?",nameJa:"ポケモンタワーのなぞ",pokemon:"Gastly, Haunter, Gengar"},
-   {lang:"OTHER",setId:"sv-p",number:"52",name:"Victini ex",pokemon:"Gengar"}
   ];
   const jpAPI="https://api.tcgdex.net/v2/ja";
   const zhAPI="https://api.tcgdex.net/v2/zh-tw";
