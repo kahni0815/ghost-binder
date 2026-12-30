@@ -156,13 +156,8 @@ async function loadCatalog(){
       cache.set(entry.candidate.id,entry.full);
       const cards=entry.full.cards||[];
       const exact=cards.find(x=>(def.nameJa&&(x.name||"")===def.nameJa)||((x.name||"").toLowerCase()===def.name.toLowerCase()));
-      const numbered=def.number?cards.find(x=>String(x.localId).toLowerCase()===def.number.toLowerCase()):null;
-      const match=exact||numbered;
-      if(match){
-       // Prefer an exact name match; use number-only only when the set ID was explicitly configured.
-       if(exact||def.setId){
-        set=entry.candidate;full=entry.full;brief=match;break;
-       }
+      if(exact){
+       set=entry.candidate;full=entry.full;brief=exact;break;
       }
      }
     }
