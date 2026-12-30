@@ -61,3 +61,5 @@
 .public-card-detail-panel p{color:#c4b1d6;font-size:13px}
 .public-detail-close{display:block;margin-left:auto;padding:9px 12px;border:1px solid #70449a;border-radius:9px;background:#332044;color:#fff}
 @media(max-width:360px){.public-profile #publicTrainerShowcase,.public-profile #publicTrainerCollection{gap:5px}.public-profile .public-card-tile{padding:5px}.public-profile .public-card-name{font-size:10px}}
+
+.public-profile #publicTrainerShowcase>h3{grid-column:1/-1;margin:20px 0 8px}
