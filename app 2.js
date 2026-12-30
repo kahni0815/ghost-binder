@@ -105,7 +105,7 @@ async function loadCatalog(){
    {lang:"EN",set:"Temporal Forces",number:"211",name:"Morty's Conviction",pokemon:"Gengar"},
    {lang:"EN",set:"151",number:"173",name:"Pikachu",pokemon:"Gengar"},
    {lang:"EN",set:"Scarlet & Violet",number:"214",name:"Greavard",pokemon:"Gastly, Gengar"},
-   {lang:"EN",set:"SV Promos",number:"224",name:"Paradise Resort",pokemon:"Gengar"},
+   {lang:"EN",set:"Scarlet & Violet Black Star Promos",number:"224",name:"Paradise Resort",pokemon:"Gengar"},
    {lang:"EN",set:"Brilliant Stars",number:"TG16",name:"Mimikyu V",pokemon:"Gengar"},
    {lang:"EN",set:"Unbroken Bonds",number:"187",name:"Surprise Box",pokemon:"Gengar"},
    {lang:"JP",setId:"sm-p",number:"395",name:"Acerola",nameJa:"アセロラ",pokemon:"Haunter, Gengar"},
@@ -143,6 +143,7 @@ async function loadCatalog(){
    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
    matchIds.add(id);
   }
+  const cameoCount=matches.filter(x=>x.cameo).length;
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
@@ -177,7 +178,7 @@ async function loadCatalog(){
   // Energy and trainer cards are intentionally excluded.
   allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
-  $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets.`;
+  $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets · ${cameoCount} von 22 Cameos gefunden (inkl. Japanisch).`;
   render();
  }catch(e){
   $("status").textContent="Der Live-Katalog konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden. ("+e.message+")";
