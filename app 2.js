@@ -515,7 +515,7 @@ async function loadCatalog(){
   // Ghost Binder contains cards whose names contain Nebulak/Gastly, Alpollo/Haunter or Gengar.
   // Dark and Mega are accepted only directly before one of those Pokémon names.
   // Energy cards remain excluded; curated cameos are added separately.
-  allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
+  allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).concat((saved.customCards||[]).map(c=>({...c,language:"CUSTOM"}))).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
   const missingLabel=missingCameos.map(def=>def.nameJa||def.name).join(", ");
   $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets · ${cameoCount} von ${cameoDefs.length} Cameos gefunden (inkl. Japanisch). Nicht gefunden: ${missingLabel}`;
@@ -536,19 +536,19 @@ function render(){
  $("setSelect").innerHTML='<option>Alle Sets</option>'+setNames.map(s=>`<option ${s===activeSet?"selected":""}>${esc(s)}</option>`).join("");
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
- if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.language==="JP"&&c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.language==="JP"&&c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><small class="card-price">${c.marketPrice!=null?money(c.marketPrice):saved.paid?.[c.id]!=null?"Bezahlt: "+money(saved.paid[c.id]):"Preis unbekannt"}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);if(tab==="custom")list=list.filter(c=>c.setName==="Customkarten");
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":c.language==="CUSTOM"?" · CUSTOM":""}</small><small class="card-price">${c.marketPrice!=null?money(c.marketPrice):saved.paid?.[c.id]!=null?"Bezahlt: "+money(saved.paid[c.id]):"Preis unbekannt"}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  showSavedPhotos();
 }
 function openCard(id){
- const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
- $("detail").hidden=false;$("detailTitle").textContent=c.language==="JP"&&c.englishName?c.name+" · "+c.englishName:c.name;$("detailSet").textContent=c.language==="JP"&&c.englishSetName?`${c.setName} · ${c.englishSetName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`:`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
+ const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=c.language==="CUSTOM"?"":imageUrl(c,"high");
+ $("detail").hidden=false;$("detailTitle").textContent=c.englishName?c.name+" · "+c.englishName:c.name;$("detailSet").textContent=c.englishSetName?`${c.setName} · ${c.englishSetName} · ${c.localId||""}`:`${c.setName}${c.localId?" · "+c.localId:""}`;
  $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.seriesId=c.seriesId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const market=c.marketPrice!=null?money(c.marketPrice):"Keine Marktdaten verfügbar";
- $("marketPrice").textContent="Cardmarket-Trend: "+market+(c.marketUpdated?" · Stand: "+new Date(c.marketUpdated).toLocaleDateString("de-DE"):"");
+ $("marketPrice").textContent=c.language==="CUSTOM"?"Eigener Kartenpreis: "+market:"Cardmarket-Trend: "+market+(c.marketUpdated?" · Stand: "+new Date(c.marketUpdated).toLocaleDateString("de-DE"):"");
  $("paidPrice").value=saved.paid?.[id]??"";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
@@ -564,5 +564,37 @@ $("removePhoto").onclick=async()=>{if(!selected)return;try{await deleteCardPhoto
 $("closeDetail").onclick=()=>{$("detail").hidden=true;selected=null};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 $("search").oninput=render;$("setSelect").onchange=e=>{activeSet=e.target.value;render()};
+
+function openAddCard(){
+ $("addCardForm").reset();$("addCardType").value="normal";updateAddCardFields();$("addCardStatus").textContent="";$("addCardModal").hidden=false;
+}
+function updateAddCardFields(){
+ const custom=$("addCardType").value==="custom";
+ $("regularCardFields").hidden=custom;$("addCardSet").required=!custom;$("addCardNumber").required=!custom;
+ $("addCardName").placeholder=custom?"Name der Customkarte":"Kartenname";
+ $("addCardPrice").required=true;
+}
+$("addCardType").onchange=updateAddCardFields;
+$("addCardButton").onclick=openAddCard;
+$("customCardsButton").onclick=()=>{tab="custom";activeSet="Alle Sets";$("setSelect").value="Alle Sets";render();document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"))};
+$("cancelAddCard").onclick=()=>{$("addCardModal").hidden=true};
+$("addCardForm").onsubmit=async event=>{
+ event.preventDefault();
+ const custom=$("addCardType").value==="custom";
+ const name=$("addCardName").value.trim();
+ const setName=custom?"Customkarten":$("addCardSet").value.trim();
+ const localId=custom?"":$("addCardNumber").value.trim();
+ const price=Number($("addCardPrice").value.replace(",",".")),file=$("addCardImage").files?.[0];
+ if(!name||!file||!Number.isFinite(price)||price<0||(!custom&&(!setName||!localId))){$("addCardStatus").textContent="Bitte alle erforderlichen Angaben ausfüllen und ein Bild auswählen.";return}
+ const id="user:"+Date.now().toString(36)+":"+Math.random().toString(36).slice(2,7);
+ try{
+  $("addCardStatus").textContent="Karte wird gespeichert …";
+  const blob=await compressPhoto(file);await saveCardPhoto(id,blob);
+  const card={id,name,setName,localId,marketPrice:Math.round(price*100)/100,language:"CUSTOM",customType:custom?"custom":"regular",releaseDate:"9999-12-31"};
+  saved.customCards??=[];saved.customCards.push(card);saved.owned??={};saved.owned[id]=true;persist();allCards.push(card);
+  $("addCardModal").hidden=true;tab=custom?"custom":"binder";activeSet="Alle Sets";render();
+ }catch(error){$("addCardStatus").textContent=error.message||"Karte konnte nicht gespeichert werden."}
+};
+
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 loadCatalog();
