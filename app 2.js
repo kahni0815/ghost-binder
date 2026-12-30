@@ -511,9 +511,9 @@ async function loadCatalog(){
   $("cards").innerHTML='<p>Keine Katalogdaten verfügbar.</p>';
  }
 }
+const money=value=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(value);
 function render(){
  const owned=Object.values(saved.owned||{}).filter(Boolean).length,wish=Object.values(saved.wish||{}).filter(Boolean).length;
- const money=value=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(value);
  const ownedCards=allCards.filter(c=>saved.owned?.[c.id]);
  const marketTotal=ownedCards.reduce((sum,c)=>sum+(Number(c.marketPrice)||0),0);
  const paidTotal=ownedCards.reduce((sum,c)=>sum+(Number(saved.paid?.[c.id])||0),0);
