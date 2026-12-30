@@ -8,6 +8,90 @@ const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
 const darknessEnergy=/finsternis|darkness|unlicht|dunkelheit/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(saved));render()}
+const PHOTO_DB="ghost-binder-photos-v1";
+function openPhotoDB(){
+ return new Promise((resolve,reject)=>{
+  if(!("indexedDB"in window)){reject(Error("Dieser Browser unterstützt den Fotospeicher nicht."));return;}
+  const request=indexedDB.open(PHOTO_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("photos"))db.createObjectStore("photos")};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||Error("Fotospeicher konnte nicht geöffnet werden."));
+ });
+}
+async function saveCardPhoto(id,blob){
+ const db=await openPhotoDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("photos","readwrite");
+  tx.objectStore("photos").put(blob,id);
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onerror=()=>{db.close();reject(tx.error||Error("Foto konnte nicht gespeichert werden."))};
+ });
+}
+async function getCardPhoto(id){
+ const db=await openPhotoDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("photos","readonly"),request=tx.objectStore("photos").get(id);
+  request.onsuccess=()=>{const result=request.result||null;db.close();resolve(result)};
+  request.onerror=()=>{db.close();reject(request.error||Error("Foto konnte nicht geladen werden."))};
+ });
+}
+async function deleteCardPhoto(id){
+ const db=await openPhotoDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("photos","readwrite");
+  tx.objectStore("photos").delete(id);
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onerror=()=>{db.close();reject(tx.error||Error("Foto konnte nicht gelöscht werden."))};
+ });
+}
+async function compressPhoto(file){
+ if(!file||!file.type.startsWith("image/"))throw Error("Bitte wähle ein Bild aus.");
+ const bitmap=await createImageBitmap(file);
+ const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+ canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+ bitmap.close?.();
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("Foto konnte nicht verarbeitet werden.")),"image/jpeg",.84));
+}
+const photoObjectUrls=new Map();
+async function photoUrl(id){
+ const blob=await getCardPhoto(id);
+ if(!blob)return "";
+ if(photoObjectUrls.has(id))return photoObjectUrls.get(id);
+ const url=URL.createObjectURL(blob);photoObjectUrls.set(id,url);return url;
+}
+async function showSavedPhotos(){
+ for(const card of allCards){
+  const url=await photoUrl(card.id).catch(()=> "");
+  if(!url)continue;
+  const tile=document.querySelector('[data-card="'+CSS.escape(card.id)+'"] .card-art');
+  if(tile){tile.innerHTML="";const img=document.createElement("img");img.src=url;img.alt=card.name+" – eigenes Kartenfoto";tile.appendChild(img)}
+ }
+}
+async function refreshDetailPhoto(){
+ if(!selected)return;
+ const url=await photoUrl(selected).catch(()=> "");
+ const img=$("detailImage");
+ if(url){img.src=url;img.style.display="block";img.dataset.customPhoto="1";$("detailText").textContent="Eigenes Kartenfoto"}
+ $("removePhoto").hidden=!url;
+}
+async function handlePhotoSelection(event){
+ const file=event.target.files?.[0];event.target.value="";
+ if(!file||!selected)return;
+ try{
+  $("photoStatus").textContent="Foto wird gespeichert …";
+  const blob=await compressPhoto(file);
+  await saveCardPhoto(selected,blob);
+  const old=photoObjectUrls.get(selected);if(old)URL.revokeObjectURL(old);
+  photoObjectUrls.delete(selected);
+  await refreshDetailPhoto();
+  await showSavedPhotos();
+  $("photoStatus").textContent="Eigenes Foto gespeichert.";
+ }catch(error){$("photoStatus").textContent=error.message||"Foto konnte nicht gespeichert werden."}
+}
+
 const IMAGE_OVERRIDES=[
  {test:c=>(c.name==="コダック"||c.name==="Psyduck")&&String(c.localId)==="010"&&/化石の秘密|Mystery of the Fossils/i.test(c.setName),url:"https://i.ebayimg.com/images/g/uoAAAOSwd~9mcLrW/s-l1600.jpg"},
  {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="H09"&&/Skyridge/i.test(c.setName),url:"https://www.serebii.net/card/skyridge/10.jpg"},
@@ -435,6 +519,7 @@ function render(){
  $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.language==="JP"&&c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.language==="JP"&&c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ showSavedPhotos();
 }
 function openCard(id){
  const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
@@ -443,9 +528,14 @@ function openCard(id){
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
+ $("photoStatus").textContent="";$("removePhoto").hidden=true;
+ refreshDetailPhoto();
 }
 $("toggleOwned").onclick=()=>{if(!selected)return;saved.owned??={};saved.owned[selected]=!saved.owned[selected];persist();openCard(selected)};
 $("toggleWish").onclick=()=>{if(!selected)return;saved.wish??={};saved.wish[selected]=!saved.wish[selected];persist();openCard(selected)};
+$("photoInput").onchange=handlePhotoSelection;
+$("takePhoto").onclick=()=>{$("photoInput").click()};
+$("removePhoto").onclick=async()=>{if(!selected)return;try{await deleteCardPhoto(selected);const old=photoObjectUrls.get(selected);if(old)URL.revokeObjectURL(old);photoObjectUrls.delete(selected);$("detailImage").style.display="none";$("detailImage").removeAttribute("src");$("detailImage").dataset.customPhoto="";$("photoStatus").textContent="Eigenes Foto entfernt."; $("removePhoto").hidden=true;showSavedPhotos()}catch(error){$("photoStatus").textContent=error.message||"Foto konnte nicht entfernt werden."}};
 $("closeDetail").onclick=()=>{$("detail").hidden=true;selected=null};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 $("search").oninput=render;$("setSelect").onchange=e=>{activeSet=e.target.value;render()};
