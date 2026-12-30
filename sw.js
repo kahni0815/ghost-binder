@@ -1,4 +1,4 @@
-const CACHE="ghost-binder-v50";
+const CACHE="ghost-binder-v51";
 const ASSETS=["./","./index.html","./styles.css","./app%202.js","./manifest.webmanifest"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
