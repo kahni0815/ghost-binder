@@ -1,0 +1,10 @@
+{
+  "name": "Gengar Collection",
+  "short_name": "Gengar",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0d0815",
+  "theme_color": "#10091b",
+  "description": "Dein persönlicher Gengar-Karten-Tracker",
+  "icons": []
+}
