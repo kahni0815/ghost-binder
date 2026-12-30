@@ -124,6 +124,8 @@ async function loadCatalog(){
   ];
   const jpAPI="https://api.tcgdex.net/v2/ja";
   const zhAPI="https://api.tcgdex.net/v2/zh-tw";
+  const defKey=def=>[def.lang,def.setId||def.set,def.number||def.name].join("|");
+  const foundCameoKeys=new Set();
   const catalogs={EN:await getJson(FALLBACK+"/sets"),JP:await getJson(jpAPI+"/sets").catch(()=>[]),ZH:await getJson(zhAPI+"/sets").catch(()=>[]),OTHER:await getJson(FALLBACK+"/sets")};
   for(const def of cameoDefs){
    const catalog=catalogs[def.lang]||catalogs.EN;
@@ -139,13 +141,22 @@ async function loadCatalog(){
    const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase().includes(def.number.toLowerCase()))||((x.name||"").toLowerCase()===def.name.toLowerCase())||(def.nameJa&&(x.name||"")===def.nameJa));
    if(!brief){console.warn("Cameo-Karte nicht im Set gefunden",def,set.id);continue;}
    const id=def.lang==="EN"?brief.id:(def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"other")+":"+brief.id;
-   if(matchIds.has(id))continue;
-   matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
-   matchIds.add(id);
+   const existing=matches.find(x=>def.lang==="EN"?x.brief.id===brief.id:x.cardId===id);
+   if(existing){
+    // A card can be both a main Gastly/Haunter/Gengar card and a cameo for the other members of the line.
+    existing.cameo=true;existing.cameoPokemon=def.pokemon;existing.language=def.lang;
+    existing.apiBase=def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK;
+    existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
+    existing.releaseDate=full.releaseDate||set.releaseDate||"";
+   }else{
+    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
+    matchIds.add(id);
+   }
+   foundCameoKeys.add(defKey(def));
   }
   const cameoCount=matches.filter(x=>x.cameo).length;
   const foundCameos=matches.filter(x=>x.cameo).map(x=>x.brief.name||x.brief.id);
-  const missingCameos=cameoDefs.filter(def=>!matches.some(x=>x.cameo&&x.brief&&(String(x.brief.name||"").toLowerCase()===String(def.name||"").toLowerCase()||String(x.brief.name||"")===String(def.nameJa||""))));
+  const missingCameos=cameoDefs.filter(def=>!foundCameoKeys.has(defKey(def)));
   console.info("Ghost Binder Cameos gefunden:",foundCameos,"Nicht zugeordnet:",missingCameos);
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
