@@ -357,6 +357,41 @@ async function loadCatalog(){
    }));
    detailed.push(...results);
   }
+  // Add English labels for Japanese cards when the English TCGdex catalogue
+  // has a corresponding set and collector number.
+  const englishSetCache=new Map();
+  const englishSets=await getJson(FALLBACK+"/sets");
+  const englishSetById=new Map(englishSets.map(set=>[String(set.id).toLowerCase(),set]));
+  const japaneseToEnglishName=name=>{
+   const n=String(name||"");
+   if(/メガ.*ゲンガー|メガゲンガー/.test(n))return "Mega Gengar";
+   if(/ゲンガー/.test(n))return "Gengar";
+   if(/ゴースト/.test(n))return "Haunter";
+   if(/ゴース/.test(n))return "Gastly";
+   return n;
+  };
+  for(const card of detailed.filter(x=>x.language==="JP")){
+   card.englishName=japaneseToEnglishName(card.name);
+   const englishSet=englishSetById.get(String(card.setId||"").toLowerCase());
+   if(!englishSet)continue;
+   try{
+    let englishFull=englishSetCache.get(englishSet.id);
+    if(!englishFull){
+     englishFull=await getJson(FALLBACK+"/sets/"+encodeURIComponent(englishSet.id));
+     englishSetCache.set(englishSet.id,englishFull);
+    }
+    const local=String(card.localId||"").toLowerCase();
+    const counterpart=(englishFull.cards||[]).find(x=>String(x.localId||"").toLowerCase()===local);
+    if(counterpart){
+     let fullCounterpart=counterpart;
+     try{fullCounterpart=await getJson(FALLBACK+"/cards/"+encodeURIComponent(counterpart.id))}catch(e){}
+     if(fullCounterpart.name)card.englishName=fullCounterpart.name;
+     card.englishSetName=englishFull.name||englishSet.name;
+    }else{
+     card.englishSetName=englishFull.name||englishSet.name;
+    }
+   }catch(e){console.warn("Englische Set-Bezeichnung nicht verfügbar",card.setId,e)}
+  }
   // Ghost Binder contains cards whose names contain Nebulak/Gastly, Alpollo/Haunter or Gengar.
   // Dark and Mega are accepted only directly before one of those Pokémon names.
   // Energy cards remain excluded; curated cameos are added separately.
@@ -378,7 +413,7 @@ function render(){
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
  if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.language==="JP"&&c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.language==="JP"&&c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
 }
