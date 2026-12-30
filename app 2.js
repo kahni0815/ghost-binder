@@ -604,7 +604,7 @@ const SUPABASE_URL="https://ufmrjsekymjsfwxattws.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_OnA5MsBc1oh-Gs6x63sKJg_q752hhzR";
 let supabaseClient=null;
 function authMessage(message){$("authStatus").textContent=message}
-function trainerSlug(value){return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)}
+function trainerSlug(value){return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)}
 async function refreshTrainerAuth(){
  if(!supabaseClient)return;
  const {data:{session},error}=await supabaseClient.auth.getSession();
