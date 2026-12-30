@@ -134,12 +134,40 @@ async function loadCatalog(){
    if(!set&&def.lang==="JP"&&def.setId==="web")set=catalog.find(s=>/expansion sheet|ポケモンweb|web/i.test((s.name||"")+" "+(s.id||"")));
    if(!set&&def.lang==="JP"&&def.setId==="xy-p")set=catalog.find(s=>/xy promos|xy-p|art academy|カードゲームイラスト/i.test((s.name||"")+" "+(s.id||"")));
    if(!set&&def.lang==="JP"&&def.setId==="neo-era-promos")set=catalog.find(s=>/neo era promos|neo era|ポケモンカードになったワケ/i.test((s.name||"")+" "+(s.id||"")));
-   if(!set) {console.warn("Cameo-Set nicht im Sprachkatalog gefunden",def);continue;}
-   let full;
-   try{full=await getJson((def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK)+"/sets/"+encodeURIComponent(set.id))}
-   catch(e){console.warn("Cameo-Setdetails fehlen",set.id,e);continue}
-   const brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase().includes(def.number.toLowerCase()))||((x.name||"").toLowerCase()===def.name.toLowerCase())||(def.nameJa&&(x.name||"")===def.nameJa));
-   if(!brief){console.warn("Cameo-Karte nicht im Set gefunden",def,set.id);continue;}
+   const languageAPI=def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK;
+   let full=null, brief=null;
+   if(set){
+    try{full=await getJson(languageAPI+"/sets/"+encodeURIComponent(set.id))}
+    catch(e){console.warn("Cameo-Setdetails fehlen",set.id,e)}
+    if(full) brief=(full.cards||[]).find(x=>(def.number&&String(x.localId).toLowerCase()===def.number.toLowerCase())||((x.name||"").toLowerCase()===def.name.toLowerCase())||(def.nameJa&&(x.name||"")===def.nameJa));
+   }
+   // The catalogue's set IDs and printed collector numbers are not always consistent.
+   // If the configured set lookup fails, scan the language catalogue for an exact card-name match.
+   if(!brief){
+    const candidates=catalog;
+    const cache=new Map();
+    for(let i=0;i<candidates.length&&!brief;i+=12){
+     const batch=candidates.slice(i,i+12);
+     const loaded=await Promise.all(batch.map(async candidate=>{
+      try{return {candidate,full:await getJson(languageAPI+"/sets/"+encodeURIComponent(candidate.id))}}
+      catch(e){return null}
+     }));
+     for(const entry of loaded.filter(Boolean)){
+      cache.set(entry.candidate.id,entry.full);
+      const cards=entry.full.cards||[];
+      const exact=cards.find(x=>(def.nameJa&&(x.name||"")===def.nameJa)||((x.name||"").toLowerCase()===def.name.toLowerCase()));
+      const numbered=def.number?cards.find(x=>String(x.localId).toLowerCase()===def.number.toLowerCase()):null;
+      const match=exact||numbered;
+      if(match){
+       // Prefer an exact name match; use number-only only when the set ID was explicitly configured.
+       if(exact||def.setId){
+        set=entry.candidate;full=entry.full;brief=match;break;
+       }
+      }
+     }
+    }
+   }
+   if(!brief){console.warn("Cameo-Karte nach vollständiger Sprachkatalogsuche nicht gefunden",def);continue;}
    const id=def.lang==="EN"?brief.id:(def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"other")+":"+brief.id;
    const existing=matches.find(x=>def.lang==="EN"?x.brief.id===brief.id:x.cardId===id);
    if(existing){
