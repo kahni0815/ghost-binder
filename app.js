@@ -7,7 +7,7 @@ const names=/^(Nebulak|Alpollo|Gengar)(?:[- ]|$)/i;
 const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(saved));render()}
-function imageUrl(card,quality="low"){return card.image?card.image+"/"+quality+".png":""}
+function imageUrl(card,quality="low"){return card.image?card.image+"/"+quality+".webp":""}
 async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status+" bei "+url);return r.json()}
 function isTarget(c){return names.test(c.name||"") || psychicEnergy.test(c.name||"")}
 async function loadCatalog(){
@@ -37,7 +37,29 @@ async function loadCatalog(){
    const results=await Promise.all(batch.map(async item=>{
     let card=item.brief;
     try{card=await getJson(API+"/cards/"+encodeURIComponent(item.brief.id))}catch(e){console.warn("Kartendetails fehlen",item.brief.id)}
-    return {...card,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image:card.image||item.brief.image||"",localId:card.localId||item.brief.localId||""};
+    let image=card.image||item.brief.image||"";
+    // German card data may not contain an image; try the English catalogue using the same card ID.
+    if(!image){
+     try{
+      const english=await getJson(FALLBACK+"/cards/"+encodeURIComponent(item.brief.id));
+      image=english.image||"";
+     }catch(e){console.warn("Kein englisches Bild unter derselben Karten-ID",item.brief.id)}
+    }
+    // Some localized card IDs differ. As a second fallback, match the card by its set and local number.
+    if(!image && item.setId && item.brief.localId){
+     try{
+      const englishSet=await getJson(FALLBACK+"/sets/"+encodeURIComponent(item.setId));
+      const match=(englishSet.cards||[]).find(x=>String(x.localId)===String(item.brief.localId));
+      if(match){
+       if(match.image) image=match.image;
+       else {
+        const englishCard=await getJson(FALLBACK+"/cards/"+encodeURIComponent(match.id));
+        image=englishCard.image||"";
+       }
+      }
+     }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
+    }
+    return {...card,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||""};
    }));
    detailed.push(...results);
   }
