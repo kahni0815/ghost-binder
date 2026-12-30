@@ -730,7 +730,7 @@ $("saveShowcase").onclick=async()=>{
  if(ids.some(id=>!ownedIds.has(id))){$("showcaseStatus").textContent="Du kannst nur Karten aus deinem Besitz auswählen.";return}
  $("saveShowcase").disabled=true;
  $("showcaseStatus").textContent="Synchronisiere deine Sammlung …";
- const entries=owned.map(card=>({user_id:currentTrainerProfile.id,card_id:card.id,owned:true,wishlist:!!saved.wish?.[card.id]}));
+ const entries=owned.map(card=>({user_id:currentTrainerProfile.id,card_id:String(card.id),card_name:String(card.name||"Unbenannte Karte"),set_name:card.setName||null,card_number:card.localId||null,owned:true,wishlist:!!saved.wish?.[card.id],market_value:Number(card.marketPrice)||null,paid_price:Number(saved.paid?.[card.id])||null}));
  if(entries.length){
   const {error:syncError}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});
   if(syncError){$("showcaseStatus").textContent="Sammlung konnte nicht synchronisiert werden: "+syncError.message;$("saveShowcase").disabled=false;return}
