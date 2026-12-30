@@ -133,7 +133,7 @@ async function loadCatalog(){
   for(const item of jpSetResults){
    const full=item.full,set=item.summary;
    for(const c of (full.cards||[]))if(isTarget(c)&&!isEnergyCard(c)){
-    matches.push({brief:c,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
+    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
     japaneseMainCount++;
    }
   }
@@ -218,7 +218,7 @@ async function loadCatalog(){
     existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
     existing.releaseDate=full.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full?.name||set.name,setId:set.id,releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
@@ -235,6 +235,11 @@ async function loadCatalog(){
     const detailAPI=item.apiBase||(item.language==="JP"?jpAPI:item.language==="ZH"?zhAPI:item.language==="EN"?FALLBACK:API);
     try{card=await getJson(detailAPI+"/cards/"+encodeURIComponent(item.brief.id))}catch(e){console.warn("Kartendetails fehlen",item.brief.id,e)}
     let image=card.image||item.brief.image||"";
+    // Some Japanese set images exist on the TCGdex CDN even when the API
+    // omits the image field. Rebuild the documented asset path from set data.
+    if(!image&&item.language==="JP"&&item.seriesId&&item.setId&&item.brief.localId){
+     image=`https://assets.tcgdex.net/ja/${item.seriesId}/${item.setId}/${item.brief.localId}`;
+    }
     if(!image){
      try{
       const english=await getJson(FALLBACK+"/cards/"+encodeURIComponent(item.brief.id));
