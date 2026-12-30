@@ -3,7 +3,7 @@ const FALLBACK="https://api.tcgdex.net/v2/en";
 const KEY="ghost-binder-collection-v3";
 let saved=JSON.parse(localStorage.getItem(KEY)||"{}"), allCards=[], activeSet="Alle Sets", tab="binder", selected=null, loading=false;
 const $=id=>document.getElementById(id);
-const names=/(?:^|[^A-Za-zÀ-ÿ])(?:(?:Dark|Mega)\\s+)?(?:Nebulak|Gastly|Alpollo|Haunter|Gengar)(?:$|[^A-Za-zÀ-ÿ])|(?:ゴースト|ゴース|ゲンガー)/i;
+const names=/(?:^|[^A-Za-zÀ-ÿ])(?:(?:Dark|Mega)\s+)?(?:Nebulak|Gastly|Alpollo|Haunter|Gengar)(?:$|[^A-Za-zÀ-ÿ])|(?:ゴースト|ゴース|ゲンガー)/i;
 const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
 const darknessEnergy=/finsternis|darkness|unlicht|dunkelheit/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
