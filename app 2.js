@@ -534,6 +534,7 @@ function render(){
  const marketTotal=ownedCards.reduce((sum,c)=>sum+(Number(c.marketPrice)||0),0);
  const paidTotal=ownedCards.reduce((sum,c)=>sum+(Number(saved.paid?.[c.id])||0),0);
  $("ownedCount").textContent=owned;$("wishCount").textContent=wish;$("totalValue").textContent=money(marketTotal);$("paidTotal").textContent=money(paidTotal);
+ if(currentTrainerProfile&&$("ownProfileAvatar"))updateOwnProfileSummary();
  const setNames=[...new Set(allCards.map(c=>c.setName))];
  $("setSelect").innerHTML='<option>Alle Sets</option>'+setNames.map(s=>`<option ${s===activeSet?"selected":""}>${esc(s)}</option>`).join("");
  const q=$("search").value.toLowerCase();
@@ -660,6 +661,19 @@ loadPublicTrainer();
 // Trainer profiles and friend connections
 let currentTrainerProfile=null;
 const publicProfileBox=$("publicTrainerProfile");
+function trainerInitials(name){return String(name||"Trainer").trim().split(/\\s+/).slice(0,2).map(part=>Array.from(part)[0]||"").join("").toUpperCase()||"T"}
+function updateOwnProfileSummary(){
+ const name=currentTrainerProfile?.trainer_name||$("profileTrainerName")?.value||"Trainer";
+ const owned=Object.values(saved.owned||{}).filter(Boolean).length;
+ const wish=Object.values(saved.wish||{}).filter(Boolean).length;
+ const cards=allCards.filter(card=>!!saved.owned?.[card.id]);
+ const total=cards.reduce((sum,card)=>sum+(Number(card.marketPrice)||0),0);
+ $("ownProfileAvatar").textContent=trainerInitials(name);
+ $("ownProfileDisplayName").textContent=name;
+ $("profileOwnedCount").textContent=owned;
+ $("profileWishCount").textContent=wish;
+ $("profileMarketValue").textContent=money(total);
+}
 async function loadTrainerTools(){
  if(!supabaseClient)return;
  const {data:{session}}=await supabaseClient.auth.getSession();
@@ -668,6 +682,7 @@ async function loadTrainerTools(){
  if(error){authMessage("Profil konnte nicht geladen werden: "+error.message);return}
  currentTrainerProfile=profile;
  $("profileTrainerName").value=profile.trainer_name||"";
+ updateOwnProfileSummary();
  $("profilePublic").checked=profile.public_profile!==false;
  $("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(profile.public_slug);
  await loadFriendLists();
@@ -699,7 +714,7 @@ $("saveTrainerProfile").onclick=async()=>{
  const slug=trainerSlug(trainer)+"-"+currentTrainerProfile.id.slice(0,6);
  const {data,error}=await supabaseClient.from("profiles").update({trainer_name:trainer,public_slug:slug,public_profile:$("profilePublic").checked}).eq("id",currentTrainerProfile.id).select("id,trainer_name,public_slug,public_profile").single();
  if(error){authMessage("Profil konnte nicht gespeichert werden: "+error.message);return}
- currentTrainerProfile=data;$("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(data.public_slug);authMessage("Trainerprofil gespeichert.");
+ currentTrainerProfile=data;updateOwnProfileSummary();$("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(data.public_slug);authMessage("Trainerprofil gespeichert.");
 };
 $("searchTrainers").onclick=async()=>{
  const term=$("friendSearch").value.trim();if(term.length<2){$("trainerSearchResults").textContent="Bitte mindestens zwei Zeichen eingeben.";return}
@@ -791,6 +806,7 @@ async function openTrainerProfile(slug){
  if(error||!profile){$("publicTrainerTitle").textContent="Profil nicht verfügbar";$("publicTrainerStatus").textContent="Trainerprofil konnte nicht gefunden werden.";return}
  if(!profile.public_profile && profile.id!==currentTrainerProfile?.id){$("publicTrainerTitle").textContent="Privates Trainerprofil";$("publicTrainerStatus").textContent="Dieses Profil ist nicht öffentlich sichtbar.";return}
  $("publicTrainerTitle").textContent=profile.trainer_name;
+ $("publicProfileAvatar").textContent=trainerInitials(profile.trainer_name);
  $("publicTrainerStatus").textContent="Trainerprofil · Sammlung";
  const {data:showcase,error:showcaseError}=await supabaseClient.from("profile_showcase").select("card_id,position").eq("user_id",profile.id).order("position");
  if(showcaseError){$("publicTrainerShowcase").textContent="Showcase konnte nicht geladen werden.";return}
@@ -802,6 +818,7 @@ async function openTrainerProfile(slug){
  $("publicTrainerShowcase").innerHTML=show.length?'<h3>Showcase</h3>'+show.map(cardHtml).join(""):"<div class='public-card'>Noch keine Showcase-Karten.</div>";
  const ownedEntries=(entries||[]).filter(c=>c.owned);
  const total=ownedEntries.reduce((sum,c)=>sum+(Number(c.market_value)||0),0);
+ $("publicProfileMetrics").innerHTML="<div><strong>"+ownedEntries.length+"</strong><span>IM BESITZ</span></div><div><strong>"+(entries||[]).filter(c=>c.wishlist).length+"</strong><span>WUNSCHLISTE</span></div><div><strong>"+money(total)+"</strong><span>MARKTWERT</span></div>";
  $("publicTrainerCollection").innerHTML='<h3>Sammlung</h3><div class="public-card">'+ownedEntries.length+' Karten im Besitz · Marktwert '+money(total)+'</div>'+ownedEntries.map(cardHtml).join("");
  const {data:{session}}=await supabaseClient.auth.getSession();
  let isFriend=false;
