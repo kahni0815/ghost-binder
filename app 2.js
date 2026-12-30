@@ -64,7 +64,12 @@ async function imageExists(url){
  });
 }
 async function getJson(url){const r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status+" bei "+url);return r.json()}
-function isTarget(c){return names.test(c.name||"") || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"")}
+function isEnergyCard(c){return /^(energy|energie)$/i.test(c.category||"") || !!c.energyType}
+function isTarget(c){return names.test(c.name||"") || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"") || isEnergyCard(c)}
+function isWantedEnergy(c){
+ const text=[c.name,c.energyType,c.type,...(c.types||[])].filter(Boolean).join(" ").toLowerCase();
+ return /psycho|psychic|finsternis|darkness|unlicht|dunkelheit|dark/i.test(text);
+}
 async function loadCatalog(){
  $("status").textContent="Lade alle Pokémon-TCG-Sets …";
  try{
@@ -116,7 +121,8 @@ async function loadCatalog(){
    }));
    detailed.push(...results);
   }
-  allCards=detailed.sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
+  // Energy cards are selected by their actual energy type, not only their translated display name.
+  allCards=detailed.filter(c=>names.test(c.name||"") || (isEnergyCard(c) && isWantedEnergy(c)) || psychicEnergy.test(c.name||"") || darknessEnergy.test(c.name||"")).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
   $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets.`;
   render();
