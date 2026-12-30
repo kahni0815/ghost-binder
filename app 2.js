@@ -25,19 +25,27 @@ function imageCandidates(base){
  if(!base)return [];
  return [base+"/low.webp",base+"/low.png",base+"/low.jpg",base+"/high.webp",base+"/high.png",base+"/high.jpg"];
 }
-function japaneseSeriesFolder(seriesId,setId){
+function japaneseSeriesFolders(seriesId,setId){
  const raw=String(seriesId||"").trim();
  const id=String(setId||"").trim();
- // Prefer the Japanese set ID: the API's serie field may be a display ID
- // rather than the case-sensitive folder used by the image CDN.
- if(/^SM/i.test(id))return "SM";
- if(/^SV/i.test(id))return "SV";
- if(/^S(?:[0-9]|-P)/i.test(id))return "S";
- if(/^M[0-9]/i.test(id))return "M";
- if(/^(base|jungle|fossil|rocket|gym|neo)/i.test(id))return "base";
- // Only accept known CDN folder identifiers from the series field.
- if(/^(SM|SV|S|M|base)$/i.test(raw))return raw.toUpperCase()==="BASE"?"base":raw.toUpperCase();
- return "";
+ const folders=[];
+ const add=value=>{if(value&&!folders.includes(value))folders.push(value)};
+ // TCGdex's Japanese CDN paths use the series folder, not necessarily
+ // the series label shown in the app. Missing manifest entries still have
+ // images at the documented /ja/{series}/{set}/{localId}/ path.
+ if(/^SM/i.test(id))add("SM");
+ else if(/^SV/i.test(id))add("SV");
+ else if(/^S/i.test(id))add("S");
+ else if(/^M[0-9]/i.test(id))add("M");
+ // Preserve a real series ID from the set response (including legacy folders).
+ if(/^[A-Za-z0-9_-]{1,24}$/.test(raw)){
+  if(/^(sm|sv|s|m)$/i.test(raw))add(raw.toUpperCase());
+  else add(raw);
+ }
+ // Older Japanese printings and sets missing from datas.json are not
+ // consistently represented by the series metadata; try known CDN folders.
+ for(const folder of ["base","S","SM","M","SV"])add(folder);
+ return folders;
 }
 async function recoverImage(img){
  if(img.dataset.recovering==="1")return;
@@ -50,9 +58,11 @@ async function recoverImage(img){
  // Japanese TCGdex assets can exist even when the API omits the image field.
  const setId=img.dataset.setId||"";
  const localId=img.dataset.localId||"";
- const seriesId=japaneseSeriesFolder(img.dataset.seriesId,setId);
- if(seriesId&&setId&&localId){
-  addBase(`https://assets.tcgdex.net/ja/${seriesId}/${setId}/${localId}`);
+ const seriesFolders=japaneseSeriesFolders(img.dataset.seriesId,setId);
+ if(setId&&localId){
+  for(const folder of seriesFolders){
+   addBase(`https://assets.tcgdex.net/ja/${folder}/${setId}/${localId}`);
+  }
  }
  let found=false;
  for(const url of candidates){
@@ -265,7 +275,7 @@ async function loadCatalog(){
     // Some Japanese set images exist on the TCGdex CDN even when the API
     // omits the image field. Rebuild the documented asset path from set data.
     if(!image&&item.language==="JP"&&item.setId&&item.brief.localId){
-     const folder=japaneseSeriesFolder(item.seriesId,item.setId);
+     const folder=japaneseSeriesFolders(item.seriesId,item.setId)[0];
      if(folder)image=`https://assets.tcgdex.net/ja/${folder}/${item.setId}/${item.brief.localId}`;
     }
     if(!image){
