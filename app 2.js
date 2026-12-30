@@ -729,7 +729,8 @@ async function syncTrainerCollection(){
  if(entries.length){const {error}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});if(error)throw error;}
  return entries.length;
 }
-\nfunction ownedShowcaseCards(){return allCards.filter(card=>!!saved.owned?.[card.id]).sort((a,b)=>a.name.localeCompare(b.name,"de"))}
+
+function ownedShowcaseCards(){return allCards.filter(card=>!!saved.owned?.[card.id]).sort((a,b)=>a.name.localeCompare(b.name,"de"))}
 async function loadShowcaseSelections(){
  const box=$("showcaseSelectors");if(!box||!supabaseClient||!currentTrainerProfile)return;
  const {data,error}=await supabaseClient.from("profile_showcase").select("card_id").eq("user_id",currentTrainerProfile.id);
