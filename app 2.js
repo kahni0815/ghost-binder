@@ -95,6 +95,34 @@ async function loadCatalog(){
     matchIds.add(c.id);
    }
   }
+
+  // Curated artwork cameos: cards where Gastly, Haunter or Gengar appear
+  // in the illustration but are not the card's named subject.
+  const cameoDefs=[
+   {set:"30th Celebration",number:"150",pokemon:"Gengar"},
+   {set:"Temporal Forces",number:"211",pokemon:"Gengar"},
+   {set:"151",number:"173",pokemon:"Gengar"},
+   {set:"Scarlet & Violet",number:"214",pokemon:"Gastly, Gengar"},
+   {set:"Scarlet & Violet Black Star Promos",number:"224",pokemon:"Haunter"},
+   {set:"Brilliant Stars",number:"TG16",pokemon:"Gengar"},
+   {set:"Unbroken Bonds",number:"187",pokemon:"Gengar"},
+   {set:"Neo Revelation",number:"63",pokemon:"Gengar"},
+   {set:"Gym Heroes",number:"97",pokemon:"Gengar"},
+   {set:"Team Rocket",number:"76",pokemon:"Gengar"}
+  ];
+  try{
+   const englishSets=await getJson(FALLBACK+"/sets");
+   for(const def of cameoDefs){
+    const set=englishSets.find(s=>(s.name||"").toLowerCase()===def.set.toLowerCase());
+    if(!set)continue;
+    let full;
+    try{full=await getJson(FALLBACK+"/sets/"+encodeURIComponent(set.id))}catch(e){continue}
+    const brief=(full.cards||[]).find(x=>String(x.localId).toLowerCase()===def.number.toLowerCase());
+    if(!brief||matchIds.has(brief.id))continue;
+    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:"EN"});
+    matchIds.add(brief.id);
+   }
+  }catch(e){console.warn("Cameo-Karten konnten nicht ergänzt werden",e)}
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
@@ -121,13 +149,13 @@ async function loadCatalog(){
       }
      }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
     }
-    return {...card,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||""};
+    return {...card,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
    }));
    detailed.push(...results);
   }
   // Ghost Binder contains only cards whose card name is Nebulak, Alpollo or Gengar.
   // Energy and trainer cards are intentionally excluded.
-  allCards=detailed.filter(c=>names.test(c.name||"")).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
+  allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
   $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets.`;
   render();
@@ -144,7 +172,7 @@ function render(){
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
  if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${esc(c.setName)} · ${esc(c.localId)}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
 }
@@ -152,7 +180,7 @@ function openCard(id){
  const c=allCards.find(x=>x.id===id);if(!c)return;selected=id;const has=!!saved.owned?.[id],src=imageUrl(c,"high");
  $("detail").hidden=false;$("detailTitle").textContent=c.name;$("detailSet").textContent=`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
  $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").style.display=src?"block":"none";
- $("detailText").textContent=c.category==="Energy"?"Energiekarte":"Pokémon-Karte";
+ $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
 }
