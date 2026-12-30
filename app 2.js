@@ -689,7 +689,7 @@ async function loadFriendLists(){
  $("friendRequests").querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc("respond_friend_request",{p_request_id:b.dataset.accept,p_accept:true});if(error){authMessage("Annahme fehlgeschlagen: "+error.message);b.disabled=false;return}await loadFriendLists()});
  const accepted=(requests||[]).filter(r=>r.status==="accepted");
  const friendIds=[...new Set(accepted.map(r=>r.sender_id===uid?r.receiver_id:r.sender_id))];
- if(friendIds.length){const {data:friends}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug").in("id",friendIds);$("friendList").innerHTML=(friends||[]).map(f=>'<div class="trainer-result"><a href="?trainer='+encodeURIComponent(f.public_slug)+'">'+escapeHtml(f.trainer_name)+'</a></div>').join("")||"<small>Noch keine Freunde.</small>"}else $("friendList").innerHTML="<small>Noch keine Freunde.</small>";
+ if(friendIds.length){const {data:friends}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug").in("id",friendIds);$("friendList").innerHTML=(friends||[]).map(f=>'<div class="trainer-result"><button type="button" data-open-trainer="'+escapeHtml(f.public_slug)+'">'+escapeHtml(f.trainer_name)+'</button></div>').join("")||"<small>Noch keine Freunde.</small>";$("friendList").querySelectorAll("[data-open-trainer]").forEach(b=>b.onclick=()=>openTrainerProfile(b.dataset.openTrainer))}else $("friendList").innerHTML="<small>Noch keine Freunde.</small>";
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 $("saveTrainerProfile").onclick=async()=>{
@@ -744,19 +744,37 @@ $("saveShowcase").onclick=async()=>{
  $("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert.";
  $("saveShowcase").disabled=false;
 };
+async function openTrainerProfile(slug){
+ if(!supabaseClient||!slug)return;
+ publicProfileBox.hidden=false;
+ $("publicTrainerTitle").textContent="Trainerprofil wird geladen …";
+ $("publicTrainerStatus").textContent="";
+ $("publicTrainerShowcase").innerHTML="";
+ $("publicTrainerCollection").innerHTML="";
+ showAppPage("home");
+ const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("public_slug",slug).maybeSingle();
+ if(error||!profile){$("publicTrainerTitle").textContent="Profil nicht verfügbar";$("publicTrainerStatus").textContent="Trainerprofil konnte nicht gefunden werden.";return}
+ if(!profile.public_profile && profile.id!==currentTrainerProfile?.id){$("publicTrainerTitle").textContent="Privates Trainerprofil";$("publicTrainerStatus").textContent="Dieses Profil ist nicht öffentlich sichtbar.";return}
+ $("publicTrainerTitle").textContent=profile.trainer_name;
+ $("publicTrainerStatus").textContent="Trainerprofil · Sammlung";
+ const {data:showcase,error:showcaseError}=await supabaseClient.from("profile_showcase").select("card_id,position").eq("user_id",profile.id).order("position");
+ if(showcaseError){$("publicTrainerShowcase").textContent="Showcase konnte nicht geladen werden.";return}
+ const {data:entries,error:entriesError}=await supabaseClient.from("collection_entries").select("card_id,card_name,set_name,card_number,owned,market_value").eq("user_id",profile.id).eq("owned",true);
+ if(entriesError){$("publicTrainerCollection").textContent="Sammlung konnte nicht geladen werden.";return}
+ const cardsById=new Map((entries||[]).map(c=>[c.card_id,c]));
+ const show=(showcase||[]).map(s=>cardsById.get(s.card_id)).filter(Boolean);
+ $("publicTrainerShowcase").innerHTML=show.length?'<h3>Showcase</h3>'+show.map(c=>'<div class="public-card">'+escapeHtml(c.card_name)+' · '+escapeHtml(c.set_name||"")+' · '+escapeHtml(c.card_number||"")+'</div>').join(""):"<div class='public-card'>Noch keine Showcase-Karten.</div>";
+ const total=(entries||[]).reduce((sum,c)=>sum+(Number(c.market_value)||0),0);
+ $("publicTrainerCollection").innerHTML='<h3>Sammlung</h3><div class="public-card">'+(entries||[]).length+' Karten im Besitz · Marktwert '+money(total)+'</div>';
+ history.pushState({trainer:slug},"","?trainer="+encodeURIComponent(slug));
+}
 async function loadPublicTrainer(){
  const slug=new URLSearchParams(location.search).get("trainer");if(!slug)return;
- publicProfileBox.hidden=false;
- const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("public_slug",slug).maybeSingle();
- if(error||!profile||!profile.public_profile){$("publicTrainerTitle").textContent="Profil nicht verfügbar";$("publicTrainerStatus").textContent="Dieses Trainerprofil ist nicht öffentlich oder existiert nicht.";return}
- $("publicTrainerTitle").textContent=profile.trainer_name;
- $("publicTrainerStatus").textContent="Öffentliches Trainerprofil · Sammlungsübersicht wird angezeigt, sobald die Sammlung synchronisiert ist.";
- $("publicTrainerShowcase").innerHTML='<div class="public-card">Showcase-Karten werden nach der Online-Synchronisierung verfügbar sein.</div>';
- $("publicTrainerCollection").innerHTML='<div class="public-card">Besitz und fehlende Karten werden nach der Online-Synchronisierung angezeigt. Die Wunschliste bleibt Freunden vorbehalten.</div>';
+ await openTrainerProfile(slug);
 }
 
 // Simple mobile navigation for the trainer area.
-function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const menu=$("appMenu");if(menu)menu.hidden=true;$("menuToggle")?.setAttribute("aria-expanded","false");}
+function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const menu=$("appMenu");if(menu)menu.hidden=true;$("menuToggle")?.setAttribute("aria-expanded","false");if(page!=="home")publicProfileBox.hidden=true;}
 $("menuToggle")?.addEventListener("click",()=>{const menu=$("appMenu");menu.hidden=!menu.hidden;$("menuToggle").setAttribute("aria-expanded",String(!menu.hidden))});
 document.querySelectorAll("#appMenu [data-page]").forEach(b=>b.addEventListener("click",()=>showAppPage(b.dataset.page)));
 $("menuLogout")?.addEventListener("click",()=>$("authLogout")?.click());
