@@ -8,7 +8,7 @@ const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
 const darknessEnergy=/finsternis|darkness|unlicht|dunkelheit/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(saved));render()}
-function imageUrl(card,quality="low"){return card.image?card.image+"/"+quality+".webp":""}
+function imageUrl(card,quality="low"){return card.directImage|| (card.image?card.image+"/"+quality+".webp":"") }
 function imageCandidates(base){
  if(!base)return [];
  return [base+"/low.webp",base+"/low.png",base+"/high.webp",base+"/high.png"];
@@ -162,6 +162,22 @@ async function loadCatalog(){
      }
     }
    }
+   let manualImage="";
+   if(!brief&&def.lang==="JP"&&def.nameJa==="マツバのガラガラ"){
+    set={id:"pokemon-vs",name:"Pokémon VS"};
+    brief={id:"manual-jp-mortys-marowak",localId:"023/141",name:"マツバのガラガラ"};
+    manualImage="https://images.wikidexcdn.net/mwuploads/wikidex/thumb/1/1e/latest/20240819161424/Morty%27s_Marowak_%28Pok%C3%A9mon_VS_JTCG%29.png/640px-Morty%27s_Marowak_%28Pok%C3%A9mon_VS_JTCG%29.png";
+   }
+   if(!brief&&def.lang==="JP"&&def.nameJa==="マサキのパソコン"){
+    set={id:"expansion-sheet-3",name:"拡張シート 第3弾（緑版）"};
+    brief={id:"manual-jp-bills-pc",localId:"—",name:"マサキのパソコン"};
+    manualImage="https://s3-ap-northeast-1.amazonaws.com/jiraffe-magi/prod/images/item/2639409/1.jpg";
+   }
+   if(!brief&&def.lang==="JP"&&def.nameJa==="ポケモンタワーのなぞ"){
+    set={id:"expansion-sheet-3",name:"拡張シート 第3弾（緑版）"};
+    brief={id:"manual-jp-pokemon-tower-puzzle",localId:"49",name:"ポケモンタワーのなぞ？"};
+    manualImage="https://assets.catawiki.com/image/cw_ldp_l/plain/assets/catawiki/assets/2025/2/9/b/c/e/bce5a291-8d9c-48f7-9d91-8253448efdd2.jpg";
+   }
    if(!brief){console.warn("Cameo-Karte nach vollständiger Sprachkatalogsuche nicht gefunden",def);continue;}
    const id=def.lang==="EN"?brief.id:(def.lang==="JP"?"ja":def.lang==="ZH"?"zh-tw":"other")+":"+brief.id;
    const existing=matches.find(x=>def.lang==="EN"?x.brief.id===brief.id:x.cardId===id);
@@ -172,7 +188,7 @@ async function loadCatalog(){
     existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
     existing.releaseDate=full.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
@@ -208,7 +224,7 @@ async function loadCatalog(){
       }
      }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
     }
-    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image,localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
+    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
    }));
    detailed.push(...results);
   }
