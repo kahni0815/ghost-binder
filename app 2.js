@@ -324,6 +324,11 @@ async function loadCatalog(){
      const folder=japaneseSeriesFolders(item.seriesId,item.setId)[0];
      if(folder)image=`https://assets.tcgdex.net/ja/${folder}/${item.setId}/${item.brief.localId}`;
     }
+    if(image&&item.language==="JP"&&!card.image&&!item.brief.image){
+     // Verify reconstructed Japanese CDN paths before accepting them. A URL
+     // string alone is not proof that the scan exists.
+     if(!await imageExists(image+"/low.webp"))image="";
+    }
     if(!image){
      try{
       const english=await getJson(FALLBACK+"/cards/"+encodeURIComponent(item.brief.id));
