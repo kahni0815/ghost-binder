@@ -182,7 +182,8 @@ async function loadCatalog(){
   // Energy and trainer cards are intentionally excluded.
   allCards=detailed.filter(c=>names.test(c.name||"")||c.cameo).sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.setName.localeCompare(b.setName,"de")||String(a.localId).localeCompare(String(b.localId),undefined,{numeric:true}));
   if(!allCards.length)throw Error("Es wurden keine passenden Karten gefunden.");
-  $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets · ${cameoCount} von 22 Cameos gefunden (inkl. Japanisch).`;
+  const missingLabel=missingCameos.map(def=>def.nameJa||def.name).join(", ");
+  $("status").textContent=`Katalog geladen: ${allCards.length} passende Karten aus ${sets.length} Sets · ${cameoCount} von 22 Cameos gefunden (inkl. Japanisch). Nicht gefunden: ${missingLabel}`;
   render();
  }catch(e){
   $("status").textContent="Der Live-Katalog konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden. ("+e.message+")";
