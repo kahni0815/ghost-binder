@@ -5,7 +5,7 @@ let saved=JSON.parse(localStorage.getItem(KEY)||"{}"), allCards=[], activeSet="A
 const $=id=>document.getElementById(id);
 const names=/^(Nebulak|Alpollo|Gengar)(?:[- ]|$)/i;
 const psychicEnergy=/Psycho-Energie|Psychic Energy/i;
-const darknessEnergy=/Finsternis-Energie|Darkness Energy/i;
+const darknessEnergy=/finsternis|darkness|unlicht|dunkelheit/i;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){localStorage.setItem(KEY,JSON.stringify(saved));render()}
 function imageUrl(card,quality="low"){return card.image?card.image+"/"+quality+".webp":""}
