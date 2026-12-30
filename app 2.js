@@ -723,7 +723,7 @@ async function syncTrainerCollection(){
  const entries=[];
  for(const card of tracked){
   let image_url=null;
-  try{image_url=await uploadCardPhoto(card.id,userId)}catch(error){throw Error("Bild für "+card.name+" konnte nicht hochgeladen werden: "+error.message)}
+  try{image_url=await uploadCardPhoto(card.id,userId)||imageUrl(card,"high")||null}catch(error){throw Error("Bild für "+card.name+" konnte nicht hochgeladen werden: "+error.message)}
   entries.push({user_id:userId,card_id:String(card.id),card_name:String(card.name||"Unbenannte Karte"),set_name:card.setName||null,card_number:card.localId||null,owned:!!saved.owned?.[card.id],wishlist:!!saved.wish?.[card.id],market_value:Number(card.marketPrice)||null,paid_price:Number(saved.paid?.[card.id])||null,image_url,is_custom:card.language==="CUSTOM"});
  }
  if(entries.length){const {error}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});if(error)throw error;}
