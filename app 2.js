@@ -115,6 +115,30 @@ async function loadCatalog(){
    }
   }
 
+  // Load the Japanese catalogue independently: its set IDs and card IDs are language-specific.
+  const jpAPI="https://api.tcgdex.net/v2/ja";
+  const jpSets=await getJson(jpAPI+"/sets");
+  jpSets.sort((a,b)=>(a.releaseDate||"9999").localeCompare(b.releaseDate||"9999")||a.name.localeCompare(b.name,"ja"));
+  const jpSetResults=[];
+  for(let i=0;i<jpSets.length;i+=8){
+   const batch=jpSets.slice(i,i+8);
+   $("status").textContent=`Prüfe japanische Sets ${Math.min(i+batch.length,jpSets.length)} von ${jpSets.length} …`;
+   const results=await Promise.all(batch.map(async set=>{
+    try{return {summary:set,full:await getJson(jpAPI+"/sets/"+encodeURIComponent(set.id))}}
+    catch(e){console.warn("Japanisches Set konnte nicht geladen werden",set.id,e);return null}
+   }));
+   jpSetResults.push(...results.filter(Boolean));
+  }
+  let japaneseMainCount=0;
+  for(const item of jpSetResults){
+   const full=item.full,set=item.summary;
+   for(const c of (full.cards||[]))if(isTarget(c)&&!isEnergyCard(c)){
+    matches.push({brief:c,setName:full.name||set.name,setId:set.id,releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
+    japaneseMainCount++;
+   }
+  }
+  console.info("Japanische Hauptkarten gefunden:",japaneseMainCount,"in",jpSetResults.length,"Sets");
+
   // Curated cameo checklist for the complete Gastly/Haunter/Gengar line.
   // EN and JP printings are looked up in their own TCGdex language catalogues.
   const cameoDefs=[
@@ -129,7 +153,6 @@ async function loadCatalog(){
    {lang:"JP",setId:"vending-machine-3",number:"",name:"Bill's PC",nameJa:"マサキのパソコン",pokemon:"Gengar"},
    {lang:"JP",setId:"vending-machine-3",number:"",name:"The Puzzle of Pokémon Tower?",nameJa:"ポケモンタワーのなぞ",pokemon:"Gastly, Haunter, Gengar"},
   ];
-  const jpAPI="https://api.tcgdex.net/v2/ja";
   const zhAPI="https://api.tcgdex.net/v2/zh-tw";
   const defKey=def=>[def.lang,def.setId||def.set,def.number||def.name].join("|");
   const foundCameoKeys=new Set();
@@ -256,7 +279,7 @@ function render(){
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
  if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
 }
