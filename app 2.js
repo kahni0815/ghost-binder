@@ -17,7 +17,8 @@ const IMAGE_OVERRIDES=[
  {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="TG06"&&/Verlorener Ursprung|Lost Origin/i.test(c.setName),url:"https://totalcards.net/cdn/shop/files/pkm-lor-tg06.jpg?v=1711534759&width=535"},
  {test:c=>(c.name==="Nebulak"||c.name==="Gastly")&&String(c.localId)==="7"&&/McDonald/i.test(c.setName),url:"https://images.pokemontcg.io/mcd19/7_hires.png"},
  {test:c=>(c.name==="Alpollo"||c.name==="Haunter")&&String(c.localId).replace(/^0+/,"")==="27",url:"https://img.opencard.cloud/2026/11/Haunter-7.webp"},
- {test:c=>c.name==="Gengar"&&String(c.localId).replace(/^0+/,"")==="18"&&/30 Jahre: Klassische Sammlung|30th Classic Collection/i.test(c.setName),url:"https://cdn.cardinv.de/cardinv/pokemon/namejoin/30th-c/018-5316f754.thumb.jpg"}
+ {test:c=>c.name==="Gengar"&&String(c.localId).replace(/^0+/,"")==="18"&&/30 Jahre: Klassische Sammlung|30th Classic Collection/i.test(c.setName),url:"https://cdn.cardinv.de/cardinv/pokemon/namejoin/30th-c/018-5316f754.thumb.jpg"},
+ {test:c=>/^Mega[- ]?Gengar(?:[- ]|$)/i.test(c.name||"")&&String(c.localId).replace(/^0+/,"")==="73"&&/MEP Black Star Promos/i.test(c.setName),url:"https://images.pokemontcg.io/mep/73_hires.png"}
 ];
 function imageUrl(card,quality="low"){const override=IMAGE_OVERRIDES.find(x=>x.test(card));return (override&&override.url)||card.directImage||(card.image?card.image+"/"+quality+".webp":"")}
 function imageCandidates(base){
@@ -64,7 +65,14 @@ async function recoverImage(img){
   if(await imageExists(url)){img.src=url;return;}
  }
  img.style.display="none";
- img.parentElement.textContent="Bild nicht verfügbar";
+ // In the detail view the image is a direct child of the whole panel.
+ // Never replace that panel's textContent: it would delete the close button
+ // and trap the user in the overlay when an image is unavailable.
+ if(img.id==="detailImage"){
+  $("detailText").textContent="Bild nicht verfügbar";
+ }else if(img.parentElement){
+  img.parentElement.textContent="Bild nicht verfügbar";
+ }
 }
 async function imageExists(url){
  return new Promise(resolve=>{
