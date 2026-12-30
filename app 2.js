@@ -10,13 +10,13 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 function persist(){localStorage.setItem(KEY,JSON.stringify(saved));render()}
 const IMAGE_OVERRIDES=[
  {test:c=>(c.name==="コダック"||c.name==="Psyduck")&&String(c.localId)==="010"&&/化石の秘密|Mystery of the Fossils/i.test(c.setName),url:"https://i.ebayimg.com/images/g/uoAAAOSwd~9mcLrW/s-l1600.jpg"},
- {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="H09"&&/Skyridge/i.test(c.setName),url:"https://kaartenverzamelen.nl/cdn/shop/files/E-Series_Skyridge_Holo_Gengar_H9_106786e3-3367-4e83-883d-c925156a63d7.jpg?v=1755551481"},
- {test:c=>(c.name==="パンプジン"||c.name==="Gourgeist")&&String(c.localId)==="025"&&/覚醒の勇者|Awakened Heroes/i.test(c.setName),url:"https://media.okini.land/153331-large_default/pokemon-tcg-sm4s-025-050-u-gourgeist.jpg"},
+ {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="H09"&&/Skyridge/i.test(c.setName),url:"https://www.serebii.net/card/skyridge/10.jpg"},
+ {test:c=>(c.name==="パンプジン"||c.name==="Gourgeist")&&String(c.localId)==="025"&&/覚醒の勇者|Awakened Heroes/i.test(c.setName),url:"https://www.serebii.net/card/awakeninghero/25.jpg"},
  {test:c=>(c.name==="ハネッコ"||c.name==="Hoppip")&&String(c.localId)==="008"&&/超爆インパクト|Super-Burst Impact/i.test(c.setName),url:"https://www.pokemon-card.com/assets/images/card_images/large/SM8/035300_P_HANEKKO.jpg"},
  {test:c=>(c.name==="アセロラ"||c.name==="Acerola")&&String(c.localId)==="128"&&/GXウルトラシャイニー|GX Ultra Shiny/i.test(c.setName),url:"https://media.okini.land/154401-large_default/pokemon-tcg-sm8b-128-150-acerola.jpg"},
- {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="TG06"&&/Verlorener Ursprung|Lost Origin/i.test(c.setName),url:"https://kaartenverzamelen.nl/cdn/shop/files/Lost_Origin_Trainer_Gallery_Holo_Gengar_TG6_30_097e5de2-b656-4ec7-af67-b81fee0902e7.png?v=1755618960"},
- {test:c=>(c.name==="Nebulak"||c.name==="Gastly")&&String(c.localId)==="7"&&/McDonald/i.test(c.setName),url:"https://cdn.d-tech-srl.com/singlecards/pokemon/gastly-holo-promo-7-12-mcdonald-s-collection-2019.jpg"},
- {test:c=>(c.name==="Alpollo"||c.name==="Haunter")&&String(c.localId)==="027"&&/MEP Black Star Promos|Mega Evolution Black Star Promos/i.test(c.setName),url:"https://www.serebii.net/card/megapromos/27.jpg"},
+ {test:c=>c.name==="Gengar"&&String(c.localId).toUpperCase()==="TG06"&&/Verlorener Ursprung|Lost Origin/i.test(c.setName),url:"https://totalcards.net/cdn/shop/files/pkm-lor-tg06.jpg?v=1711534759&width=535"},
+ {test:c=>(c.name==="Nebulak"||c.name==="Gastly")&&String(c.localId)==="7"&&/McDonald/i.test(c.setName),url:"https://images.pokemontcg.io/mcd19/7_hires.png"},
+ {test:c=>(c.name==="Alpollo"||c.name==="Haunter")&&String(c.localId)==="027"&&/MEP Black Star Promos|Mega Evolution Black Star Promos/i.test(c.setName),url:"https://asia.pokemon-card.com/hk-en/card-img/default00021915.png"},
  {test:c=>c.name==="Gengar"&&String(c.localId)==="018"&&/30 Jahre: Klassische Sammlung|30th Classic Collection/i.test(c.setName),url:"https://images.dexli.st/de/de-30th-c-018-050eb62e93/low.webp"}
 ];
 function imageUrl(card,quality="low"){const override=IMAGE_OVERRIDES.find(x=>x.test(card));return card.directImage||(override&&override.url)||(card.image?card.image+"/"+quality+".webp":"")}
