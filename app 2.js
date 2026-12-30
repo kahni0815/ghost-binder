@@ -28,13 +28,15 @@ function imageCandidates(base){
 function japaneseSeriesFolder(seriesId,setId){
  const raw=String(seriesId||"").trim();
  const id=String(setId||"").trim();
- // TCGdex Japanese CDN folders are case-sensitive (SM, M, S, SV).
- if(/^SM/i.test(id)||/^sm$/i.test(raw))return "SM";
- if(/^SV/i.test(id)||/^sv$/i.test(raw))return "SV";
- if(/^S[0-9]/i.test(id)||/^s$/i.test(raw))return "S";
- if(/^M[0-9]/i.test(id)||/^m$/i.test(raw))return "M";
- if(raw)return raw;
+ // Prefer the Japanese set ID: the API's serie field may be a display ID
+ // rather than the case-sensitive folder used by the image CDN.
+ if(/^SM/i.test(id))return "SM";
+ if(/^SV/i.test(id))return "SV";
+ if(/^S(?:[0-9]|-P)/i.test(id))return "S";
+ if(/^M[0-9]/i.test(id))return "M";
  if(/^(base|jungle|fossil|rocket|gym|neo)/i.test(id))return "base";
+ // Only accept known CDN folder identifiers from the series field.
+ if(/^(SM|SV|S|M|base)$/i.test(raw))return raw.toUpperCase()==="BASE"?"base":raw.toUpperCase();
  return "";
 }
 async function recoverImage(img){
