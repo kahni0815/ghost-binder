@@ -731,7 +731,7 @@ $("saveShowcase").onclick=async()=>{
  const {error:deleteError}=await supabaseClient.from("profile_showcase").delete().eq("user_id",currentTrainerProfile.id);
  if(deleteError){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+deleteError.message;$("saveShowcase").disabled=false;return}
  if(ids.length){
-  const {error}=await supabaseClient.from("profile_showcase").insert(ids.map(card_id=>({user_id:currentTrainerProfile.id,card_id})));
+  const {error}=await supabaseClient.from("profile_showcase").insert(ids.map((card_id,position)=>({user_id:currentTrainerProfile.id,card_id,position:position+1})));
   if(error){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+error.message;$("saveShowcase").disabled=false;return}
  }
  $("showcaseStatus").textContent="Deine Showcase-Auswahl wurde online gespeichert.";
