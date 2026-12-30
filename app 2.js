@@ -381,11 +381,12 @@ async function loadCatalog(){
    if(existing){
     // A card can be both a main Gastly/Haunter/Gengar card and a cameo for the other members of the line.
     existing.cameo=true;existing.cameoPokemon=def.pokemon;existing.language=def.lang;
+    if(def.lang==="JP"){existing.englishName=def.name;existing.englishSetName=def.setId==="vs"?"Pokémon VS":"Expansion Sheet 3 (Green)";}
     existing.apiBase=def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK;
     existing.cardId=id;existing.setName=full?.name||set.name;existing.setId=set.id;
     existing.releaseDate=full?.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(typeof full?.serie==="string"?full.serie:full?.serie?.id)||(typeof set?.serie==="string"?set.serie:set?.serie?.id)||set?.series?.id||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,englishName:def.lang==="JP"?def.name:"",englishSetName:def.lang==="JP"?(def.setId==="vs"?"Pokémon VS":"Expansion Sheet 3 (Green)"):"",seriesId:(typeof full?.serie==="string"?full.serie:full?.serie?.id)||(typeof set?.serie==="string"?set.serie:set?.serie?.id)||set?.series?.id||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
@@ -440,7 +441,7 @@ async function loadCatalog(){
     const cm=card.pricing?.cardmarket||null;
     const holo=!!(card.variants?.holo||card.variants?.firstEditionHolo||card.variants?.firstEditionHolofoil);
     const marketPrice=cm?(holo?(cm["trend-holo"]??cm["avg30-holo"]??cm["avg-holo"]??cm.trend??cm.avg30??cm.avg):(cm.trend??cm.avg30??cm.avg)):null;
-    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE",marketPrice:Number.isFinite(Number(marketPrice))&&marketPrice!==null?Number(marketPrice):null,marketUpdated:cm?.updated||""};
+    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE",englishName:item.englishName||"",englishSetName:item.englishSetName||"",marketPrice:Number.isFinite(Number(marketPrice))&&marketPrice!==null?Number(marketPrice):null,marketUpdated:cm?.updated||""};
    }));
    detailed.push(...results);
   }
@@ -474,7 +475,12 @@ async function loadCatalog(){
     "ムニキスゼロ":"Munikis Zero",
     "MEGAドリームex":"Mega Dream ex",
     "スターターセット MEGA メガゲンガーex":"Mega Gengar ex Starter Set",
-    "スタートデッキ100 バトルコレクション":"Start Deck 100 Battle Collection"
+    "スタートデッキ100 バトルコレクション":"Start Deck 100 Battle Collection",
+    "拡張シート 第3弾（緑版）":"Expansion Sheet 3 (Green)",
+    "ポケモンVS":"Pokémon VS",
+    "ポケモンカードVS":"Pokémon VS",
+    "ポケモンカードゲーム ソード＆シールド":"Pokémon Sword & Shield",
+    "プロモカードパック":"Promo Card Pack"
    };
    card.englishSetName=knownJapaneseSetNames[card.setName]||"";
    const englishSet=englishSetById.get(String(card.setId||"").toLowerCase());
