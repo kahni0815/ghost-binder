@@ -239,10 +239,10 @@ async function loadCatalog(){
     // A card can be both a main Gastly/Haunter/Gengar card and a cameo for the other members of the line.
     existing.cameo=true;existing.cameoPokemon=def.pokemon;existing.language=def.lang;
     existing.apiBase=def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK;
-    existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
-    existing.releaseDate=full.releaseDate||set.releaseDate||"";
+    existing.cardId=id;existing.setName=full?.name||set.name;existing.setId=set.id;
+    existing.releaseDate=full?.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(typeof full.serie==="string"?full.serie:full.serie&&full.serie.id)||(typeof set.serie==="string"?set.serie:set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(typeof full?.serie==="string"?full.serie:full?.serie?.id)||(typeof set?.serie==="string"?set.serie:set?.serie?.id)||set?.series?.id||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
