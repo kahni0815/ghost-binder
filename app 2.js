@@ -133,7 +133,7 @@ async function loadCatalog(){
   for(const item of jpSetResults){
    const full=item.full,set=item.summary;
    for(const c of (full.cards||[]))if(isTarget(c)&&!isEnergyCard(c)){
-    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
+    matches.push({brief:c,setName:full.name||set.name,setId:set.id,seriesId:(full.serie&&full.serie.id)||(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full.releaseDate||set.releaseDate||"",language:"JP",apiBase:jpAPI,cardId:"ja:"+c.id});
     japaneseMainCount++;
    }
   }
@@ -218,7 +218,7 @@ async function loadCatalog(){
     existing.cardId=id;existing.setName=full.name||set.name;existing.setId=set.id;
     existing.releaseDate=full.releaseDate||set.releaseDate||"";
    }else{
-    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
+    matches.push({brief,setName:full?.name||set.name,setId:set.id,seriesId:(full.serie&&full.serie.id)||(set.serie&&set.serie.id)||(set.series&&set.series.id)||"",releaseDate:full?.releaseDate||set.releaseDate||"",cameo:true,cameoPokemon:def.pokemon,language:def.lang,apiBase:def.lang==="JP"?jpAPI:def.lang==="ZH"?zhAPI:FALLBACK,cardId:id,manualImage});
     matchIds.add(id);
    }
    foundCameoKeys.add(defKey(def));
