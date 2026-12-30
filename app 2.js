@@ -144,12 +144,16 @@ async function loadCatalog(){
    matchIds.add(id);
   }
   const cameoCount=matches.filter(x=>x.cameo).length;
+  const foundCameos=matches.filter(x=>x.cameo).map(x=>x.brief.name||x.brief.id);
+  const missingCameos=cameoDefs.filter(def=>!matches.some(x=>x.cameo&&x.brief&&(String(x.brief.name||"").toLowerCase()===String(def.name||"").toLowerCase()||String(x.brief.name||"")===String(def.nameJa||""))));
+  console.info("Ghost Binder Cameos gefunden:",foundCameos,"Nicht zugeordnet:",missingCameos);
   for(let i=0;i<matches.length;i+=10){
    $("status").textContent=`Lade passende Karten ${Math.min(i+10,matches.length)} von ${matches.length} …`;
    const batch=matches.slice(i,i+10);
    const results=await Promise.all(batch.map(async item=>{
     let card=item.brief;
-    try{card=await getJson(API+"/cards/"+encodeURIComponent(item.brief.id))}catch(e){console.warn("Kartendetails fehlen",item.brief.id)}
+    const detailAPI=item.apiBase||(item.language==="JP"?jpAPI:item.language==="ZH"?zhAPI:item.language==="EN"?FALLBACK:API);
+    try{card=await getJson(detailAPI+"/cards/"+encodeURIComponent(item.brief.id))}catch(e){console.warn("Kartendetails fehlen",item.brief.id,e)}
     let image=card.image||item.brief.image||"";
     if(!image){
      try{
