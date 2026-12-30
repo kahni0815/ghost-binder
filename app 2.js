@@ -437,7 +437,10 @@ async function loadCatalog(){
     if(!image&&item.language==="JP"){
      image=await findEnglishMirror(card,item.brief);
     }
-    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
+    const cm=card.pricing?.cardmarket||null;
+    const holo=!!(card.variants?.holo||card.variants?.firstEditionHolo||card.variants?.firstEditionHolofoil);
+    const marketPrice=cm?(holo?(cm["trend-holo"]??cm["avg30-holo"]??cm["avg-holo"]??cm.trend??cm.avg30??cm.avg):(cm.trend??cm.avg30??cm.avg)):null;
+    return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE",marketPrice:Number.isFinite(Number(marketPrice))&&marketPrice!==null?Number(marketPrice):null,marketUpdated:cm?.updated||""};
    }));
    detailed.push(...results);
   }
@@ -510,13 +513,17 @@ async function loadCatalog(){
 }
 function render(){
  const owned=Object.values(saved.owned||{}).filter(Boolean).length,wish=Object.values(saved.wish||{}).filter(Boolean).length;
- $("ownedCount").textContent=owned;$("wishCount").textContent=wish;$("totalValue").textContent="–";
+ const money=value=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(value);
+ const ownedCards=allCards.filter(c=>saved.owned?.[c.id]);
+ const marketTotal=ownedCards.reduce((sum,c)=>sum+(Number(c.marketPrice)||0),0);
+ const paidTotal=ownedCards.reduce((sum,c)=>sum+(Number(saved.paid?.[c.id])||0),0);
+ $("ownedCount").textContent=owned;$("wishCount").textContent=wish;$("totalValue").textContent=money(marketTotal);$("paidTotal").textContent=money(paidTotal);
  const setNames=[...new Set(allCards.map(c=>c.setName))];
  $("setSelect").innerHTML='<option>Alle Sets</option>'+setNames.map(s=>`<option ${s===activeSet?"selected":""}>${esc(s)}</option>`).join("");
  const q=$("search").value.toLowerCase();
  let list=allCards.filter(c=>(activeSet==="Alle Sets"||c.setName===activeSet)&&[c.name,c.setName,c.localId].join(" ").toLowerCase().includes(q));
  if(tab==="owned")list=list.filter(c=>saved.owned?.[c.id]);if(tab==="wishlist")list=list.filter(c=>saved.wish?.[c.id]);
- $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.language==="JP"&&c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.language==="JP"&&c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
+ $("cards").innerHTML=list.map(c=>{let has=!!saved.owned?.[c.id],src=imageUrl(c),base=c.image||"";return `<button class="binder-card ${has?"owned":"missing"}" data-card="${esc(c.id)}"><div class="card-art">${src?`<img loading="lazy" src="${esc(src)}" data-base="${esc(base)}" data-card-id="${esc(c.id)}" data-set-id="${esc(c.setId||"")}" data-series-id="${esc(c.seriesId||"")}" data-local-id="${esc(c.localId||"")}" alt="${esc(c.name)}" onerror="recoverImage(this)">`:"Bild nicht verfügbar"}</div><b>${esc(c.name)}${c.language==="JP"&&c.englishName?" · "+esc(c.englishName):""}</b><small>${c.cameo?"CAMEO · ":""}${esc(c.setName)}${c.language==="JP"&&c.englishSetName?" · "+esc(c.englishSetName):""} · ${esc(c.localId)}${c.language==="EN"?" · EN":c.language==="JP"?" · JP":""}</small><small class="card-price">${c.marketPrice!=null?money(c.marketPrice):saved.paid?.[c.id]!=null?"Bezahlt: "+money(saved.paid[c.id]):"Preis unbekannt"}</small><em>${has?"✓ IM BESITZ":"FEHLT"}</em></button>`}).join("")||"<p>Keine Karten in dieser Ansicht.</p>";
  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openCard(b.dataset.card));
  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
  showSavedPhotos();
@@ -526,11 +533,15 @@ function openCard(id){
  $("detail").hidden=false;$("detailTitle").textContent=c.language==="JP"&&c.englishName?c.name+" · "+c.englishName:c.name;$("detailSet").textContent=c.language==="JP"&&c.englishSetName?`${c.setName} · ${c.englishSetName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`:`${c.setName} · ${c.localId}${c.releaseDate?" · "+c.releaseDate:""}`;
  $("detailImage").src=src;$("detailImage").alt=c.name;$("detailImage").dataset.base=c.image||"";$("detailImage").dataset.cardId=c.id;$("detailImage").dataset.setId=c.setId||"";$("detailImage").dataset.seriesId=c.seriesId||"";$("detailImage").dataset.localId=c.localId||"";$("detailImage").onerror=()=>recoverImage($("detailImage"));$("detailImage").style.display=src?"block":"none";
  $("detailText").textContent=c.cameo?"Cameo-Karte · im Artwork: "+c.cameoPokemon:"Pokémon-Karte";
+ const market=c.marketPrice!=null?money(c.marketPrice):"Keine Marktdaten verfügbar";
+ $("marketPrice").textContent="Cardmarket-Trend: "+market+(c.marketUpdated?" · Stand: "+new Date(c.marketUpdated).toLocaleDateString("de-DE"):"");
+ $("paidPrice").value=saved.paid?.[id]??"";
  const v=c.variants||{};$("variantInfo").textContent="Varianten: "+Object.entries(v).filter(([k,val])=>val).map(([k])=>k).join(", ");
  $("toggleOwned").textContent=has?"Aus Sammlung entfernen":"Als vorhanden markieren";$("toggleWish").textContent=saved.wish?.[id]?"♥ Auf Wunschliste":"♡ Auf Wunschliste";
  $("photoStatus").textContent="";$("removePhoto").hidden=true;
  refreshDetailPhoto();
 }
+$("savePaidPrice").onclick=()=>{if(!selected)return;const raw=$("paidPrice").value.trim();saved.paid??={};if(raw===""){delete saved.paid[selected]}else{const amount=Number(raw.replace(",","."));if(!Number.isFinite(amount)||amount<0){$("paidStatus").textContent="Bitte einen gültigen Betrag eingeben.";return}saved.paid[selected]=Math.round(amount*100)/100}persist();openCard(selected);$("paidStatus").textContent="Kaufpreis gespeichert."};
 $("toggleOwned").onclick=()=>{if(!selected)return;saved.owned??={};saved.owned[selected]=!saved.owned[selected];persist();openCard(selected)};
 $("toggleWish").onclick=()=>{if(!selected)return;saved.wish??={};saved.wish[selected]=!saved.wish[selected];persist();openCard(selected)};
 $("photoInput").onchange=handlePhotoSelection;
