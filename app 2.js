@@ -105,6 +105,52 @@ async function recoverImage(img){
   img.parentElement.textContent="Bild nicht verfügbar";
  }
 }
+const englishMirrorCache=new Map();
+function englishPokemonName(japaneseName){
+ const n=String(japaneseName||"");
+ if(/メガ.*ゲンガー|メガゲンガー/.test(n))return "Mega Gengar";
+ if(/ゲンガー/.test(n))return "Gengar";
+ if(/ゴースト/.test(n))return "Haunter";
+ if(/ゴース/.test(n))return "Gastly";
+ return "";
+}
+async function findEnglishMirror(card,brief){
+ const englishName=englishPokemonName(card.name||brief.name);
+ if(!englishName)return "";
+ const key=englishName+"|"+String(card.localId||brief.localId||"")+"|"+String(card.hp||"")+"|"+String(card.illustrator||"");
+ if(englishMirrorCache.has(key))return englishMirrorCache.get(key);
+ const task=(async()=>{
+  try{
+   const query=encodeURIComponent(englishName.replace(/^Mega /,""));
+   const candidates=await getJson(FALLBACK+"/cards?name="+query);
+   if(!Array.isArray(candidates)||!candidates.length)return "";
+   const number=String(card.localId||brief.localId||"").replace(/^0+(?=\\d)/,"").toLowerCase();
+   const ranked=candidates.map(x=>({...x,numberMatch:String(x.localId||"").replace(/^0+(?=\\d)/,"").toLowerCase()===number?1:0}))
+    .sort((a,b)=>b.numberMatch-a.numberMatch);
+   let best=null,bestScore=-1;
+   // Compare card facts as well as the collector number. A same-name card
+   // alone is not enough: it could be a different artwork or printing.
+   for(const candidate of ranked.slice(0,18)){
+    let full;
+    try{full=await getJson(FALLBACK+"/cards/"+encodeURIComponent(candidate.id))}
+    catch(e){continue}
+    let score=0;
+    if(candidate.numberMatch)score+=2;
+    if(card.illustrator&&full.illustrator&&String(card.illustrator).toLowerCase()===String(full.illustrator).toLowerCase())score+=6;
+    if(card.hp&&full.hp&&Number(card.hp)===Number(full.hp))score+=4;
+    if(card.category&&full.category&&card.category===full.category)score+=1;
+    const jpSuffix=/ex|vstar|vmax|v|gx|mega/i.exec(String(card.name||""));
+    const enSuffix=/ex|vstar|vmax|v|gx/i.exec(String(full.name||""));
+    if(jpSuffix&&enSuffix&&jpSuffix[0].toLowerCase()===enSuffix[0].toLowerCase())score+=2;
+    if(full.image&&score>bestScore){best=full;bestScore=score}
+   }
+   // Require corroborating metadata (or a precise number match plus matching HP).
+   return best&&bestScore>=7?best.image||"": "";
+  }catch(e){console.warn("Englischer Kartenabgleich fehlgeschlagen",englishName,e);return ""}
+ })();
+ englishMirrorCache.set(key,task);
+ return task;
+}
 async function imageExists(url){
  return new Promise(resolve=>{
   const probe=new Image();
@@ -296,6 +342,11 @@ async function loadCatalog(){
        }
       }
      }catch(e){console.warn("Kein englisches Set-Bild gefunden",item.setId,item.brief.localId)}
+    }
+    // Last resort for Japanese-only set IDs: search the English Pokémon name,
+    // then verify likely twins using collector number, illustrator and HP.
+    if(!image&&item.language==="JP"){
+     image=await findEnglishMirror(card,item.brief);
     }
     return {...card,id:item.cardId||card.id||item.brief.id,setName:item.setName,setId:item.setId,seriesId:item.seriesId||"",releaseDate:item.releaseDate,image, directImage:item.manualImage||"",localId:card.localId||item.brief.localId||"",cameo:!!item.cameo,cameoPokemon:item.cameoPokemon||"",language:item.language||"DE"};
    }));
