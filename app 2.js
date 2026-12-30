@@ -727,6 +727,24 @@ async function syncTrainerCollection(){
   entries.push({user_id:userId,card_id:String(card.id),card_name:String(card.name||"Unbenannte Karte"),set_name:card.setName||null,card_number:card.localId||null,owned:!!saved.owned?.[card.id],wishlist:!!saved.wish?.[card.id],market_value:Number(card.marketPrice)||null,paid_price:Number(saved.paid?.[card.id])||null,image_url,is_custom:card.language==="CUSTOM"});
  }
  if(entries.length){const {error}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});if(error)throw error;}
+ // Remove online cards that are no longer in either the owned list or wishlist.
+ const {data:existing,error:readError}=await supabaseClient.from("collection_entries").select("card_id").eq("user_id",userId);
+ if(readError)throw readError;
+ const activeIds=new Set(entries.map(entry=>entry.card_id));
+ const staleIds=(existing||[]).map(row=>row.card_id).filter(id=>!activeIds.has(id));
+ if(staleIds.length){
+  const {error}=await supabaseClient.from("collection_entries").delete().eq("user_id",userId).in("card_id",staleIds);
+  if(error)throw error;
+ }
+ // Keep showcase selections only while those cards remain owned.
+ const ownedIds=new Set(allCards.filter(card=>!!saved.owned?.[card.id]).map(card=>String(card.id)));
+ const {data:showcaseRows,error:showcaseReadError}=await supabaseClient.from("profile_showcase").select("card_id").eq("user_id",userId);
+ if(showcaseReadError)throw showcaseReadError;
+ const staleShowcase=(showcaseRows||[]).map(row=>row.card_id).filter(id=>!ownedIds.has(id));
+ if(staleShowcase.length){
+  const {error}=await supabaseClient.from("profile_showcase").delete().eq("user_id",userId).in("card_id",staleShowcase);
+  if(error)throw error;
+ }
  return entries.length;
 }
 
@@ -758,7 +776,8 @@ $("saveShowcase").onclick=async()=>{
   const {error}=await supabaseClient.from("profile_showcase").insert(ids.map((card_id,position)=>({user_id:currentTrainerProfile.id,card_id,position:position+1})));
   if(error){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+error.message;$("saveShowcase").disabled=false;return}
  }
- $("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert.";
+ $("showcaseStatus").textContent="Sammlung synchronisiert und Showcase online gespeichert. Zuletzt synchronisiert: "+new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+".
+$("trainerSyncStatus").textContent="Letzte Synchronisierung: "+new Date().toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
  $("saveShowcase").disabled=false;
 };
 async function openTrainerProfile(slug){
