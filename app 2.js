@@ -459,7 +459,7 @@ async function loadCatalog(){
    return n;
   };
   for(const card of detailed.filter(x=>x.language==="JP")){
-   card.englishName=japaneseToEnglishName(card.name);
+   card.englishName=card.englishName||japaneseToEnglishName(card.name);
    const knownJapaneseSetNames={
     "拡張パック":"Base Set",
     "化石の秘密":"Fossil",
