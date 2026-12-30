@@ -625,7 +625,7 @@ async function refreshTrainerAuth(){
  }
  $("authTrainerLabel").textContent="Angemeldet als "+profile.trainer_name;
  authMessage("Willkommen zurück, "+profile.trainer_name+"!");
- await loadTrainerTools();
+ await loadTrainerTools();showAppPage("home");
 }
 async function initTrainerAuth(){
  if(!window.supabase?.createClient){authMessage("Online-Anmeldung konnte nicht geladen werden. Bitte Internetverbindung prüfen.");return}
@@ -754,3 +754,9 @@ async function loadPublicTrainer(){
  $("publicTrainerShowcase").innerHTML='<div class="public-card">Showcase-Karten werden nach der Online-Synchronisierung verfügbar sein.</div>';
  $("publicTrainerCollection").innerHTML='<div class="public-card">Besitz und fehlende Karten werden nach der Online-Synchronisierung angezeigt. Die Wunschliste bleibt Freunden vorbehalten.</div>';
 }
+
+// Simple mobile navigation for the trainer area.
+function showAppPage(page){document.querySelectorAll("[data-app-page]").forEach(el=>el.hidden=el.dataset.appPage!==page);const home=$("homePage");if(home)home.hidden=page!=="home";const auth=$("trainerAuth");if(auth)auth.hidden=page==="home"&&!!currentTrainerProfile;const menu=$("appMenu");if(menu)menu.hidden=true;$("menuToggle")?.setAttribute("aria-expanded","false");}
+$("menuToggle")?.addEventListener("click",()=>{const menu=$("appMenu");menu.hidden=!menu.hidden;$("menuToggle").setAttribute("aria-expanded",String(!menu.hidden))});
+document.querySelectorAll("#appMenu [data-page]").forEach(b=>b.addEventListener("click",()=>showAppPage(b.dataset.page)));
+$("menuLogout")?.addEventListener("click",()=>$("authLogout")?.click());
