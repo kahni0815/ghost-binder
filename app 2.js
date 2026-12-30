@@ -709,7 +709,27 @@ $("searchTrainers").onclick=async()=>{
  $("trainerSearchResults").querySelectorAll("[data-send]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc("send_friend_request",{p_receiver_id:b.dataset.send});if(error){authMessage("Freundschaftsanfrage fehlgeschlagen: "+error.message);b.disabled=false;return}b.textContent="Gesendet";await loadFriendLists()});
 };
 
-function ownedShowcaseCards(){return allCards.filter(card=>!!saved.owned?.[card.id]).sort((a,b)=>a.name.localeCompare(b.name,"de"))}
+async function uploadCardPhoto(cardId,userId){
+ const blob=await getCardPhoto(cardId).catch(()=>null);
+ if(!blob)return null;
+ const path=userId+"/"+encodeURIComponent(cardId)+".jpg";
+ const {error}=await supabaseClient.storage.from("trainer-cards").upload(path,blob,{contentType:"image/jpeg",upsert:true});
+ if(error)throw error;
+ return supabaseClient.storage.from("trainer-cards").getPublicUrl(path).data.publicUrl;
+}
+async function syncTrainerCollection(){
+ const userId=currentTrainerProfile.id;
+ const tracked=allCards.filter(card=>!!saved.owned?.[card.id]||!!saved.wish?.[card.id]);
+ const entries=[];
+ for(const card of tracked){
+  let image_url=null;
+  try{image_url=await uploadCardPhoto(card.id,userId)}catch(error){throw Error("Bild für "+card.name+" konnte nicht hochgeladen werden: "+error.message)}
+  entries.push({user_id:userId,card_id:String(card.id),card_name:String(card.name||"Unbenannte Karte"),set_name:card.setName||null,card_number:card.localId||null,owned:!!saved.owned?.[card.id],wishlist:!!saved.wish?.[card.id],market_value:Number(card.marketPrice)||null,paid_price:Number(saved.paid?.[card.id])||null,image_url,is_custom:card.language==="CUSTOM"});
+ }
+ if(entries.length){const {error}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});if(error)throw error;}
+ return entries.length;
+}
+\nfunction ownedShowcaseCards(){return allCards.filter(card=>!!saved.owned?.[card.id]).sort((a,b)=>a.name.localeCompare(b.name,"de"))}
 async function loadShowcaseSelections(){
  const box=$("showcaseSelectors");if(!box||!supabaseClient||!currentTrainerProfile)return;
  const {data,error}=await supabaseClient.from("profile_showcase").select("card_id").eq("user_id",currentTrainerProfile.id);
@@ -730,11 +750,7 @@ $("saveShowcase").onclick=async()=>{
  if(ids.some(id=>!ownedIds.has(id))){$("showcaseStatus").textContent="Du kannst nur Karten aus deinem Besitz auswählen.";return}
  $("saveShowcase").disabled=true;
  $("showcaseStatus").textContent="Synchronisiere deine Sammlung …";
- const entries=owned.map(card=>({user_id:currentTrainerProfile.id,card_id:String(card.id),card_name:String(card.name||"Unbenannte Karte"),set_name:card.setName||null,card_number:card.localId||null,owned:true,wishlist:!!saved.wish?.[card.id],market_value:Number(card.marketPrice)||null,paid_price:Number(saved.paid?.[card.id])||null}));
- if(entries.length){
-  const {error:syncError}=await supabaseClient.from("collection_entries").upsert(entries,{onConflict:"user_id,card_id"});
-  if(syncError){$("showcaseStatus").textContent="Sammlung konnte nicht synchronisiert werden: "+syncError.message;$("saveShowcase").disabled=false;return}
- }
+ try{await syncTrainerCollection()}catch(syncError){$("showcaseStatus").textContent="Sammlung konnte nicht synchronisiert werden: "+syncError.message;$("saveShowcase").disabled=false;return}
  const {error:deleteError}=await supabaseClient.from("profile_showcase").delete().eq("user_id",currentTrainerProfile.id);
  if(deleteError){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+deleteError.message;$("saveShowcase").disabled=false;return}
  if(ids.length){
@@ -759,13 +775,25 @@ async function openTrainerProfile(slug){
  $("publicTrainerStatus").textContent="Trainerprofil · Sammlung";
  const {data:showcase,error:showcaseError}=await supabaseClient.from("profile_showcase").select("card_id,position").eq("user_id",profile.id).order("position");
  if(showcaseError){$("publicTrainerShowcase").textContent="Showcase konnte nicht geladen werden.";return}
- const {data:entries,error:entriesError}=await supabaseClient.from("collection_entries").select("card_id,card_name,set_name,card_number,owned,market_value").eq("user_id",profile.id).eq("owned",true);
+ const {data:entries,error:entriesError}=await supabaseClient.from("collection_entries").select("card_id,card_name,set_name,card_number,owned,wishlist,market_value,image_url,is_custom").eq("user_id",profile.id);
  if(entriesError){$("publicTrainerCollection").textContent="Sammlung konnte nicht geladen werden.";return}
- const cardsById=new Map((entries||[]).map(c=>[c.card_id,c]));
+ const cardsById=new Map((entries||[]).filter(c=>c.owned).map(c=>[c.card_id,c]));
  const show=(showcase||[]).map(s=>cardsById.get(s.card_id)).filter(Boolean);
- $("publicTrainerShowcase").innerHTML=show.length?'<h3>Showcase</h3>'+show.map(c=>'<div class="public-card">'+escapeHtml(c.card_name)+' · '+escapeHtml(c.set_name||"")+' · '+escapeHtml(c.card_number||"")+'</div>').join(""):"<div class='public-card'>Noch keine Showcase-Karten.</div>";
- const total=(entries||[]).reduce((sum,c)=>sum+(Number(c.market_value)||0),0);
- $("publicTrainerCollection").innerHTML='<h3>Sammlung</h3><div class="public-card">'+(entries||[]).length+' Karten im Besitz · Marktwert '+money(total)+'</div>';
+ const cardHtml=c=>'<div class="public-card public-card-with-image">'+(c.image_url?'<img src="'+escapeHtml(c.image_url)+'" alt="'+escapeHtml(c.card_name)+'" loading="lazy">':'')+'<span>'+escapeHtml(c.card_name)+' · '+escapeHtml(c.set_name||"")+' · '+escapeHtml(c.card_number||"")+(c.is_custom?' · CUSTOM':'')+'</span></div>';
+ $("publicTrainerShowcase").innerHTML=show.length?'<h3>Showcase</h3>'+show.map(cardHtml).join(""):"<div class='public-card'>Noch keine Showcase-Karten.</div>";
+ const ownedEntries=(entries||[]).filter(c=>c.owned);
+ const total=ownedEntries.reduce((sum,c)=>sum+(Number(c.market_value)||0),0);
+ $("publicTrainerCollection").innerHTML='<h3>Sammlung</h3><div class="public-card">'+ownedEntries.length+' Karten im Besitz · Marktwert '+money(total)+'</div>'+ownedEntries.map(cardHtml).join("");
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ let isFriend=false;
+ if(session&&session.user.id!==profile.id){
+  const {data:friendship}=await supabaseClient.from("friend_requests").select("id").eq("status","accepted").or("and(sender_id.eq."+session.user.id+",receiver_id.eq."+profile.id+"),and(sender_id.eq."+profile.id+",receiver_id.eq."+session.user.id+")").limit(1);
+  isFriend=!!friendship?.length;
+ }
+ if(isFriend){
+  const wishes=(entries||[]).filter(c=>c.wishlist);
+  $("publicTrainerCollection").innerHTML+='<h3>Wunschliste</h3>'+(wishes.length?wishes.map(cardHtml).join(""):'<div class="public-card">Aktuell keine Karten auf der Wunschliste.</div>');
+ }
  history.pushState({trainer:slug},"","?trainer="+encodeURIComponent(slug));
 }
 async function loadPublicTrainer(){
