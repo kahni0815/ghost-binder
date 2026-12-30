@@ -669,6 +669,7 @@ async function loadTrainerTools(){
  $("profilePublic").checked=profile.public_profile!==false;
  $("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(profile.public_slug);
  await loadFriendLists();
+ await loadShowcaseSelections();
 }
 async function loadFriendLists(){
  const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;
@@ -705,6 +706,36 @@ $("searchTrainers").onclick=async()=>{
  $("trainerSearchResults").innerHTML=(data||[]).length?(data||[]).map(p=>'<div class="trainer-result"><span>'+escapeHtml(p.trainer_name)+'</span><button data-send="'+p.id+'">Anfrage senden</button></div>').join(""):"Keine Trainer gefunden.";
  $("trainerSearchResults").querySelectorAll("[data-send]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc("send_friend_request",{p_receiver_id:b.dataset.send});if(error){authMessage("Freundschaftsanfrage fehlgeschlagen: "+error.message);b.disabled=false;return}b.textContent="Gesendet";await loadFriendLists()});
 };
+
+function ownedShowcaseCards(){return allCards.filter(card=>!!saved.owned?.[card.id]).sort((a,b)=>a.name.localeCompare(b.name,"de"))}
+async function loadShowcaseSelections(){
+ const box=$("showcaseSelectors");if(!box||!supabaseClient||!currentTrainerProfile)return;
+ const {data,error}=await supabaseClient.from("profile_showcase").select("card_id").eq("user_id",currentTrainerProfile.id);
+ if(error){$("showcaseStatus").textContent="Showcase konnte nicht geladen werden: "+error.message;return}
+ const selectedIds=(data||[]).map(row=>row.card_id);
+ const owned=ownedShowcaseCards();
+ const options='<option value="">Keine Karte auswählen</option>'+owned.map(card=>'<option value="'+escapeHtml(card.id)+'">'+escapeHtml(card.name+' · '+card.setName+' · '+card.localId)+'</option>').join("");
+ box.innerHTML=[0,1,2].map((n)=>'<label for="showcase'+n+'">Showcase-Karte '+(n+1)+'</label><select id="showcase'+n+'">'+options+'</select>').join("");
+ selectedIds.slice(0,3).forEach((id,index)=>{const select=$("showcase"+index);if(select)select.value=id});
+ if(!owned.length)$("showcaseStatus").textContent="Markiere zuerst Karten als IM BESITZ, um sie hier auswählen zu können.";
+}
+$("saveShowcase").onclick=async()=>{
+ if(!currentTrainerProfile)return;
+ const ids=[0,1,2].map(n=>$("showcase"+n)?.value||"").filter(Boolean);
+ if(new Set(ids).size!==ids.length){$("showcaseStatus").textContent="Bitte wähle jede Karte nur einmal.";return}
+ const ownedIds=new Set(ownedShowcaseCards().map(card=>card.id));
+ if(ids.some(id=>!ownedIds.has(id))){$("showcaseStatus").textContent="Du kannst nur Karten aus deinem Besitz auswählen.";return}
+ $("saveShowcase").disabled=true;
+ const {error:deleteError}=await supabaseClient.from("profile_showcase").delete().eq("user_id",currentTrainerProfile.id);
+ if(deleteError){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+deleteError.message;$("saveShowcase").disabled=false;return}
+ if(ids.length){
+  const {error}=await supabaseClient.from("profile_showcase").insert(ids.map(card_id=>({user_id:currentTrainerProfile.id,card_id})));
+  if(error){$("showcaseStatus").textContent="Showcase konnte nicht gespeichert werden: "+error.message;$("saveShowcase").disabled=false;return}
+ }
+ $("showcaseStatus").textContent="Deine Showcase-Auswahl wurde online gespeichert.";
+ $("saveShowcase").disabled=false;
+};
+
 async function loadPublicTrainer(){
  const slug=new URLSearchParams(location.search).get("trainer");if(!slug)return;
  publicProfileBox.hidden=false;
