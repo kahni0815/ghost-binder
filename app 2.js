@@ -674,15 +674,55 @@ function updateOwnProfileSummary(){
  $("profileWishCount").textContent=wish;
  $("profileMarketValue").textContent=money(total);
 }
+
+function setTrainerAvatar(element,url,name){
+ if(!element)return;
+ element.textContent=url?"":trainerInitials(name);
+ element.style.backgroundImage=url?'url("'+String(url).replace(/["\\\\]/g,"")+'")':"";
+ element.classList.toggle("has-avatar-image",!!url);
+}
+async function loadTrainerAvatar(){
+ if(!currentTrainerProfile)return;
+ const {data,error}=await supabaseClient.from("profiles").select("avatar_url").eq("id",currentTrainerProfile.id).single();
+ if(error){$("trainerAvatarStatus").textContent="Profilbild-Spalte fehlt noch in der Datenbank. Bitte einmal die Einrichtung abschließen.";return}
+ currentTrainerProfile.avatar_url=data.avatar_url||null;
+ setTrainerAvatar($("ownProfileAvatar"),currentTrainerProfile.avatar_url,currentTrainerProfile.trainer_name);
+}
+async function saveTrainerAvatar(){
+ const file=$("trainerAvatarInput").files?.[0];
+ if(!file){$("trainerAvatarStatus").textContent="Bitte zuerst ein Bild auswählen.";return}
+ if(!file.type.startsWith("image/")){$("trainerAvatarStatus").textContent="Bitte eine Bilddatei auswählen.";return}
+ const button=$("saveTrainerAvatar");button.disabled=true;$("trainerAvatarStatus").textContent="Profilbild wird gespeichert …";
+ try{
+  const blob=await compressPhoto(file);
+  const path=currentTrainerProfile.id+"/trainer-avatar.jpg";
+  const {error:uploadError}=await supabaseClient.storage.from("trainer-cards").upload(path,blob,{contentType:"image/jpeg",upsert:true});
+  if(uploadError)throw uploadError;
+  const url=supabaseClient.storage.from("trainer-cards").getPublicUrl(path).data.publicUrl+"?v="+Date.now();
+  const {error:updateError}=await supabaseClient.from("profiles").update({avatar_url:url}).eq("id",currentTrainerProfile.id);
+  if(updateError)throw updateError;
+  currentTrainerProfile.avatar_url=url;setTrainerAvatar($("ownProfileAvatar"),url,currentTrainerProfile.trainer_name);
+  $("trainerAvatarStatus").textContent="Profilbild gespeichert. Deine Freunde sehen es jetzt auch.";
+ }catch(error){$("trainerAvatarStatus").textContent="Profilbild konnte nicht gespeichert werden: "+error.message}
+ finally{button.disabled=false}
+}
+async function removeTrainerAvatar(){
+ if(!currentTrainerProfile)return;
+ const {error}=await supabaseClient.from("profiles").update({avatar_url:null}).eq("id",currentTrainerProfile.id);
+ if(error){$("trainerAvatarStatus").textContent="Profilbild konnte nicht entfernt werden: "+error.message;return}
+ currentTrainerProfile.avatar_url=null;setTrainerAvatar($("ownProfileAvatar"),null,currentTrainerProfile.trainer_name);
+ $("trainerAvatarStatus").textContent="Profilbild entfernt.";
+}
 async function loadTrainerTools(){
  if(!supabaseClient)return;
  const {data:{session}}=await supabaseClient.auth.getSession();
  if(!session)return;
- const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("id",session.user.id).single();
+ const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile,avatar_url").eq("id",session.user.id).single();
  if(error){authMessage("Profil konnte nicht geladen werden: "+error.message);return}
  currentTrainerProfile=profile;
  $("profileTrainerName").value=profile.trainer_name||"";
  updateOwnProfileSummary();
+ setTrainerAvatar($("ownProfileAvatar"),profile.avatar_url,profile.trainer_name);
  $("profilePublic").checked=profile.public_profile!==false;
  $("profileLink").textContent="Dein Profil-Link: "+location.origin+location.pathname+"?trainer="+encodeURIComponent(profile.public_slug);
  await loadFriendLists();
@@ -802,11 +842,11 @@ async function openTrainerProfile(slug){
  $("publicTrainerShowcase").innerHTML="";
  $("publicTrainerCollection").innerHTML="";
  showAppPage("public");
- const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile").eq("public_slug",slug).maybeSingle();
+ const {data:profile,error}=await supabaseClient.from("profiles").select("id,trainer_name,public_slug,public_profile,avatar_url").eq("public_slug",slug).maybeSingle();
  if(error||!profile){$("publicTrainerTitle").textContent="Profil nicht verfügbar";$("publicTrainerStatus").textContent="Trainerprofil konnte nicht gefunden werden.";return}
  if(!profile.public_profile && profile.id!==currentTrainerProfile?.id){$("publicTrainerTitle").textContent="Privates Trainerprofil";$("publicTrainerStatus").textContent="Dieses Profil ist nicht öffentlich sichtbar.";return}
  $("publicTrainerTitle").textContent=profile.trainer_name;
- $("publicProfileAvatar").textContent=trainerInitials(profile.trainer_name);
+ setTrainerAvatar($("publicProfileAvatar"),profile.avatar_url,profile.trainer_name);
  $("publicTrainerStatus").textContent="Trainerprofil · Sammlung";
  const {data:showcase,error:showcaseError}=await supabaseClient.from("profile_showcase").select("card_id,position").eq("user_id",profile.id).order("position");
  if(showcaseError){$("publicTrainerShowcase").textContent="Showcase konnte nicht geladen werden.";return}
@@ -855,4 +895,6 @@ $("closePublicCardDetail").addEventListener("click",closePublicCardDetail);
 $("publicCardDetail").addEventListener("click",event=>{if(event.target===$("publicCardDetail"))closePublicCardDetail()});
 $("menuToggle")?.addEventListener("click",()=>{const menu=$("appMenu");menu.hidden=!menu.hidden;$("menuToggle").setAttribute("aria-expanded",String(!menu.hidden))});
 document.querySelectorAll("#appMenu [data-page]").forEach(b=>b.addEventListener("click",()=>showAppPage(b.dataset.page)));
+$("saveTrainerAvatar")?.addEventListener("click",saveTrainerAvatar);
+$("removeTrainerAvatar")?.addEventListener("click",removeTrainerAvatar);
 $("menuLogout")?.addEventListener("click",()=>$("authLogout")?.click());
