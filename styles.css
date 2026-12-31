@@ -113,3 +113,11 @@
  .public-profile #publicTrainerCollection .public-card-tile{padding:7px}
  .public-profile #publicTrainerCollection .public-card-name{font-size:11px}
 }
+
+/* Trainer avatar photo */
+.profile-avatar,.public-avatar{background-size:cover;background-position:center;background-repeat:no-repeat;overflow:hidden}
+.profile-avatar.has-avatar-image{color:transparent}
+.avatar-upload-label{display:block;margin:10px 0 6px;color:#d9b8f3;font-size:13px}
+#trainerAvatarInput{width:100%;margin-bottom:8px;font-size:12px}
+#saveTrainerAvatar,#removeTrainerAvatar{margin:5px 7px 5px 0;padding:10px 13px;border-radius:10px}
+#removeTrainerAvatar{background:#251830;border:1px solid #69468a;color:#e5cff7}
